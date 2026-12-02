@@ -2,7 +2,7 @@
 % Please edit documentation in R/init_sbar.R
 \name{init_sbar}
 \alias{init_sbar}
-\title{initial mean saturation deficit at the start}
+\title{Initial mean saturation deficit at the start}
 \usage{
 init_sbar(qs0, lnTe, lambda, m)
 }

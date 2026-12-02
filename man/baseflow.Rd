@@ -7,19 +7,19 @@
 baseflow(Sbar, m, lnTe, lambda, dt)
 }
 \arguments{
-\item{Sbar}{description}
+\item{Sbar}{Mean saturation deficit (m)}
 
-\item{m}{description}
+\item{m}{Transmissivity decay parameter (m)}
 
-\item{lnTe}{description}
+\item{lnTe}{Log of saturated soil transmissivity, ln(m^2/h)}
 
-\item{lambda}{description}
+\item{lambda}{Area-weighted mean topographic index, from \code{\link[=mean_index]{mean_index()}}}
 
-\item{dt}{description}
+\item{dt}{Time step length (h)}
 }
 \value{
-description
+Baseflow, single numeric value (m per dt)
 }
 \description{
-Calculates base flow
+Calculates baseflow for the lumped version of TOPMODEL, from the a catchment's mean saturation deficit.
 }

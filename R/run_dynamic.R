@@ -1,0 +1,106 @@
+#' Run the dynamic, spatially distributed TOPMODEL
+#'
+#' Simulates catchment streamflow with the catchment split into
+#' hydrological response units (HRUs). Each HRU has its own root zone,
+#' unsaturated zone and saturated zone. Water flows between HRUs
+#' downslope, both underground (solved exactly each step) and over the
+#' surface, where it can soak back in. After Beven and Freer (2001).
+#'
+#' @param rain Rainfall, one value per time step (m per time step).
+#' @param ETp Potential evapotranspiration, one value per time step
+#'   (m per time step).
+#' @param unit_tab The HRU table, from [build_hrus()].
+#' @param W_units Share of each HRU's outflow going to each other HRU,
+#'   from [build_hrus()].
+#' @param W_river Share of each HRU's outflow going to the river, from
+#'   [build_hrus()].
+#' @param S0 Saturated zone deficit at the start (m): one value, or one
+#'   per HRU.
+#' @param Sr0 Root zone deficit at the start (m).
+#' @param SrMax Root zone capacity, its largest possible deficit (m).
+#' @param m Transmissivity decay parameter (m).
+#' @param lnTe Log of saturated soil transmissivity, ln(m^2/h).
+#' @param td Unsaturated zone delay per metre of deficit (h/m).
+#' @param dt Time step length (hours).
+#' @param k0 Surface infiltration capacity (m/h). Default `Inf`, meaning
+#'   no infiltration excess.
+#' @return A data frame with one row per time step, all area-weighted
+#'   over the catchment:
+#'   \describe{
+#'     \item{qb}{Subsurface flow reaching the river (m per time step).}
+#'     \item{qof}{Surface flow reaching the river (m per time step).}
+#'     \item{qtot}{Total flow reaching the river, `qb + qof`.}
+#'     \item{ea}{Actual evapotranspiration (m per time step).}
+#'     \item{s}{Saturated zone deficit, end of step (m).}
+#'     \item{srz}{Root zone deficit, end of step (m).}
+#'     \item{suz}{Unsaturated zone storage, end of step (m).}
+#'     \item{sur}{Surface water in transit between HRUs, end of step (m).}
+#'   }
+#' @export
+run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
+                        S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf) {
+
+  n_steps <- length(rain)
+  n_u     <- nrow(unit_tab)
+  area    <- unit_tab$area
+
+  # Working values: one per unit
+  S   <- rep(S0,  length.out = n_u)     # saturated zone deficit
+  Srz <- rep(Sr0, length.out = n_u)     # root zone deficit
+  Suz <- rep(0,   n_u)                  # unsaturated zone storage
+  surf_in <- rep(0, n_u)
+
+  # Records: one per time step
+  qb  <- numeric(n_steps)   # subsurface flow reaching the river
+  qof <- numeric(n_steps)   # overland flow: infiltration excess + saturation excess + return flow
+  ea  <- numeric(n_steps)
+  s   <- numeric(n_steps)   # area-weighted saturated deficit
+  srz <- numeric(n_steps)
+  suz <- numeric(n_steps)
+  sur <- numeric(n_steps)
+
+  ord <- unit_order(W_units)
+
+  for (t in 1:n_steps) {
+    ie <- infil_excess(rain = rain[t] + surf_in, k0 = k0, dt = dt)
+    rz <- root_zone(Srz = Srz, infil = ie$infil, ETp = ETp[t], SrMax = SrMax)
+    uz <- unsat_zone(Suz = Suz, drain = rz$drain, S = S, td = td, dt = dt)
+
+    # Lateral flow: units in order, top of the hillslope down
+    qin  <- rep(0, n_u)        # inflow, filled in as upslope units drain
+    qout <- rep(0, n_u)
+    for (i in ord) {
+      r  <- uz$quz[i] + qin[i]                       # everything arriving at unit i this step
+      kw <- lateral_kw(S = S[i], r = r, tanb = unit_tab$tanb[i], L = unit_tab$L[i],
+                       lnTe = lnTe, m = m, dt = dt)
+      S[i]    <- kw$S
+      qout[i] <- kw$qout
+
+      # Send unit i's outflow to the units below it
+      vol <- qout[i] * area[i]
+      qin <- qin + vol * W_units[i, ] / area
+    }
+
+    q_river <- sum(qout * area * W_river)
+    rf <- pmax(0, -S)
+    surf    <- ie$fex + uz$excess + rf
+    ex_s    <- exchange(qout = surf, area = area, W_units = W_units, W_river = W_river)
+    surf_in <- ex_s$qin
+    sur[t] <- sum(surf_in * area)
+    S  <- pmax(0, S)
+
+    Srz <- rz$Srz
+    Suz <- uz$Suz
+
+    qb[t]  <- q_river
+    qof[t] <- ex_s$q_river
+    ea[t]  <- sum(rz$Ea * area)
+    s[t]   <- sum(S * area)
+    srz[t] <- sum(Srz * area)
+    suz[t] <- sum(Suz * area)
+  }
+
+  data.frame(qb = qb, qof = qof, qtot = qb + qof,
+             ea = ea, s = s, srz = srz, suz = suz,
+             sur = sur)
+}

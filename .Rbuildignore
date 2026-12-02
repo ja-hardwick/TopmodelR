@@ -3,3 +3,5 @@
 ^LICENSE\.md$
 ^dem\.tif$
 ^dem_filled\.tif$
+^scratch$
+[.]tif$

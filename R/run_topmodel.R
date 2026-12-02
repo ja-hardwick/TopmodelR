@@ -1,20 +1,44 @@
-#' run top model
+#' Run the classic TOPMODEL
 #'
-#' Simulates catchment streamflow with TOPMODEL, with root zone, unsaturated zone and saturated zone stores for each topographic index class, and channel routing
+#' Simulates catchment streamflow with classic, lumped TOPMODEL. The
+#' catchment has one saturated zone, described by its mean saturation
+#' deficit, while each topographic index class has its own root zone and
+#' unsaturated zone. Overland flow comes from saturated classes and,
+#' optionally, from infiltration excess; flow can be routed to the outlet
+#' with a time-area histogram.
 #'
-#' @param rain value of rainfall in m each timestep
-#' @param topidx topographic index with two columns, index and area
-#' @param qs0 stream flow at the start, in m/h
-#' @param lnTe log of the transmissivity of the saturated soil, ln(m^2/h)
-#' @param dt timestep (hours)
-#' @param m decay parameter for soil transmisitivty with deficit, in m
-#' @param ETp potential evapotranspiration (m) used to calculate actual evapotranspiration
-#' @param Sr0 inital mean soil moisture deficit in the root zone (m)
-#' @param SrMax maximum mean soil moisture deficit in the root zone (m)
+#' @param rain Rainfall, one value per time step (m per time step).
+#' @param topidx Data frame of topographic index classes with columns
+#'   `index` and `area`, from [make_classes()].
+#' @param qs0 Streamflow at the start (m/h), used to work out the starting
+#'   mean saturation deficit with [init_sbar()].
+#' @param lnTe Log of saturated soil transmissivity, ln(m^2/h).
+#' @param dt Time step length (hours).
+#' @param m Transmissivity decay parameter (m).
+#' @param ETp Potential evapotranspiration, one value per time step
+#'   (m per time step).
+#' @param Sr0 Root zone deficit at the start, the same in every class (m).
+#' @param SrMax Root zone capacity, its largest possible deficit (m).
 #' @param td Unsaturated zone delay per metre of deficit (h/m).
-#' @param h time-area histogram, the fraction of flow arriving after hour 0, default value = 1
-#' @param k0 surface hydraulic condunctivity, infiltration capacity in m/h
-#' @returns returns data frame of baseflow (m), overland flow (m), total discharge (m) and catchment mean saturation deficit (m), actual evaporation and root zone deficit, the infiltration excess overland flow
+#' @param h Time-area histogram: the fraction of flow arriving after 0, 1,
+#'   2 ... time steps of delay, summing to 1. Default `1`, meaning no
+#'   routing.
+#' @param k0 Surface infiltration capacity (m/h). Default `Inf`, meaning no
+#'   infiltration excess.
+#' @return A data frame with one row per time step, all area-weighted over
+#'   the catchment:
+#'   \describe{
+#'     \item{qb}{Baseflow (m per time step).}
+#'     \item{qof}{Overland flow: saturation excess plus `fex` (m per time step).}
+#'     \item{qtot}{Flow entering the channel, `qb + qof`, before routing
+#'       (m per time step).}
+#'     \item{sbar}{Mean saturation deficit, end of step (m).}
+#'     \item{ea}{Actual evapotranspiration (m per time step).}
+#'     \item{srz}{Root zone deficit, end of step (m).}
+#'     \item{suz}{Unsaturated zone storage, end of step (m).}
+#'     \item{q}{Flow at the outlet, after routing (m per time step).}
+#'     \item{fex}{Infiltration excess part of `qof` (m per time step).}
+#'   }
 #' @export
 run_topmodel <- function(rain, topidx, qs0, lnTe, dt, m, ETp, Sr0, SrMax, td, h = 1, k0 = Inf){
 

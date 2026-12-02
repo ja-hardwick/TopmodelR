@@ -31,8 +31,7 @@ step [L].}
 \item{excess}{Storage above the local deficit, removed from the store
 [L]. Usually routed as saturation-excess overland flow.}
 }
-@export
 }
 \description{
-water is routed from the root zone through the unsaturated zone store.
+Water is routed from the root zone through the unsaturated zone store.
 }

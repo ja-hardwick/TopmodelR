@@ -7,9 +7,21 @@
 \title{topmodelR: TOPMODEL in R}
 \description{
 A from-scratch implementation of TOPMODEL (Beven and Kirkby, 1979;
-Beven et al., 1995), with tools for preparing topographic index
-classes from a DEM and for comparing simulations with observations.
+Beven et al., 1995) and of a dynamic, spatially distributed version
+after Beven and Freer (2001), with tools for preparing inputs from a
+DEM and for comparing simulations with observations.
 }
+\section{Two models}{
+
+\itemize{
+\item \strong{Classic} (\code{\link[=run_topmodel]{run_topmodel()}}): one catchment-wide saturated store,
+with local wetness worked out from the topographic index.
+\item \strong{Dynamic} (\code{\link[=run_dynamic]{run_dynamic()}}): the catchment is split into
+hydrological response units (HRUs), each with its own stores, and
+water flows between them downslope.
+}
+}
+
 \section{Units and conventions}{
 
 \itemize{
@@ -19,7 +31,8 @@ classes from a DEM and for comparing simulations with observations.
 \strong{Storage} is water held and goes up when water arrives.
 \item Capitals (\code{Sbar}, \code{Srz}, \code{Suz}) are working values inside the loop;
 lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
-\item A trailing \code{0} (\code{Sr0}, \code{qs0}) means the value at the start.
+\item A trailing \code{0} (\code{Sr0}, \code{qs0}, \code{S0}) means the value at the start.
+\item Catchment totals are area-weighted sums over classes or units.
 }
 }
 
@@ -28,45 +41,70 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    Name \tab Meaning \tab Units \cr
    \code{rain} \tab Rainfall, one value per time step \tab m per time step \cr
    \code{ETp} \tab Potential evapotranspiration, one value per time step \tab m per time step \cr
-   \code{topidx} \tab Topographic index classes: columns \code{index} and \code{area} \tab ln(m); fraction \cr
    \code{dt} \tab Length of each time step \tab h \cr
+   \code{topidx} \tab Classic model: index classes, columns \code{index} and \code{area} \tab ln(m); fraction \cr
+   \code{unit_tab} \tab Dynamic model: table of HRUs, from \code{build_hrus()} \tab see below \cr
+   \code{W_units} \tab Dynamic model: share of each HRU's outflow going to each other HRU \tab fraction \cr
+   \code{W_river} \tab Dynamic model: share of each HRU's outflow going to the river \tab fraction \cr
 }
 }
 
 \section{Parameters}{
+\tabular{llll}{
+   Name \tab Meaning \tab Units \tab Model \cr
+   \code{m} \tab Decay of transmissivity as the soil dries \tab m \tab both \cr
+   \code{lnTe} \tab Log of saturated soil transmissivity \tab ln(m^2/h) \tab both \cr
+   \code{SrMax} \tab Root zone capacity, its largest possible deficit \tab m \tab both \cr
+   \code{Sr0} \tab Root zone deficit at the start \tab m \tab both \cr
+   \code{td} \tab Unsaturated zone delay per metre of deficit \tab h/m \tab both \cr
+   \code{k0} \tab Surface infiltration capacity; \code{Inf} turns infiltration excess off \tab m/h \tab both \cr
+   \code{qs0} \tab Streamflow at the start, used to find \code{Sbar0} \tab m/h \tab classic \cr
+   \code{h} \tab Time-area histogram for routing; \code{1} means no routing \tab fractions summing to 1 \tab classic \cr
+   \code{S0} \tab Saturated zone deficit at the start, one value or one per HRU \tab m \tab dynamic \cr
+}
+}
+
+\section{The HRU table (unit_tab)}{
 \tabular{lll}{
-   Name \tab Meaning \tab Units \cr
-   \code{m} \tab Decay of transmissivity as the soil dries \tab m \cr
-   \code{lnTe} \tab Log of saturated soil transmissivity \tab ln(m^2/h) \cr
-   \code{SrMax} \tab Root zone capacity, its largest possible deficit \tab m \cr
-   \code{Sr0} \tab Root zone deficit at the start \tab m \cr
-   \code{td} \tab Unsaturated zone delay per metre of deficit \tab h/m \cr
-   \code{qs0} \tab Streamflow at the start, used to find \code{Sbar0} \tab m/h \cr
-   \code{k0} \tab Surface infiltration capacity; \code{Inf} turns infiltration excess off \tab m/h \cr
-   \code{h} \tab Time-area histogram for routing; \code{1} means no routing \tab fractions summing to 1 \cr
+   Column \tab Meaning \tab Units \cr
+   \code{unit} \tab HRU number: (band - 1) x n_ti + class \tab - \cr
+   \code{band} \tab Distance band from the river; 1 is nearest \tab - \cr
+   \code{class} \tab Topographic index class; 1 is driest \tab - \cr
+   \code{index} \tab Mean topographic index \tab ln(m) \cr
+   \code{area} \tab Fraction of the catchment \tab fraction \cr
+   \code{tanb} \tab Mean slope \tab m/m \cr
+   \code{cells} \tab Number of cells \tab - \cr
+   \code{n_out} \tab Number of cells draining out of the HRU \tab - \cr
+   \code{L} \tab Hillslope length water crosses to leave: cells / n_out x cell size \tab m \cr
 }
 }
 
 \section{Internal state}{
 \tabular{lllll}{
    Name \tab Meaning \tab Units \tab Shape \tab Measured as \cr
-   \code{lambda} \tab Area-weighted mean topographic index \tab ln(m) \tab one value \tab - \cr
-   \code{Sbar} \tab Mean saturation deficit \tab m \tab one value \tab deficit \cr
-   \code{S} \tab Local saturation deficit \tab m \tab one per class \tab deficit \cr
-   \code{Srz} \tab Root zone deficit \tab m \tab one per class \tab deficit \cr
-   \code{Suz} \tab Water in the unsaturated zone \tab m \tab one per class \tab storage \cr
+   \code{lambda} \tab Area-weighted mean topographic index (classic) \tab ln(m) \tab one value \tab - \cr
+   \code{Sbar} \tab Mean saturation deficit (classic) \tab m \tab one value \tab deficit \cr
+   \code{S} \tab Saturation deficit: local (classic) or per HRU (dynamic) \tab m \tab one per class or HRU \tab deficit \cr
+   \code{Srz} \tab Root zone deficit \tab m \tab one per class or HRU \tab deficit \cr
+   \code{Suz} \tab Water in the unsaturated zone \tab m \tab one per class or HRU \tab storage \cr
+   \code{surf_in} \tab Surface water on its way into each HRU (dynamic) \tab m \tab one per HRU \tab storage \cr
 }
 }
 
 \section{Fluxes within a time step}{
 \tabular{lll}{
    Name \tab Meaning \tab From - to \cr
-   \code{fex} \tab Infiltration excess overland flow \tab rain - stream \cr
+   \code{fex} \tab Infiltration excess overland flow \tab rain - surface \cr
    \code{drain} \tab Overflow from the root zone \tab root zone - unsaturated zone \cr
    \code{quz} \tab Drainage to the water table \tab unsaturated zone - saturated zone \cr
-   \code{excess} \tab Water beyond a class's local deficit \tab unsaturated zone - stream \cr
+   \code{excess} \tab Water beyond a class's or HRU's local deficit \tab unsaturated zone - surface \cr
    \code{Ea} \tab Actual evapotranspiration \tab root zone - air \cr
-   \code{qb} \tab Baseflow \tab saturated zone - stream \cr
+   \code{qb} \tab Baseflow (classic) \tab saturated zone - river \cr
+   \code{r} \tab Water arriving at an HRU's saturated zone: \code{quz} plus \code{qin} (dynamic) \tab - \cr
+   \code{qout} \tab Lateral subsurface outflow from an HRU (dynamic) \tab HRU - HRUs below or river \cr
+   \code{qin} \tab Lateral subsurface inflow from HRUs upslope (dynamic) \tab HRUs above - HRU \cr
+   \code{rf} \tab Return flow: water beyond full in the saturated zone (dynamic) \tab saturated zone - surface \cr
+   \code{surf} \tab Surface water leaving an HRU: \code{fex + excess + rf} (dynamic) \tab HRU - HRUs below or river \cr
 }
 }
 
@@ -85,6 +123,30 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
 }
 }
 
+\section{Outputs of run_dynamic()}{
+\tabular{lll}{
+   Column \tab Meaning \tab Units \cr
+   \code{qb} \tab Subsurface flow reaching the river \tab m per time step \cr
+   \code{qof} \tab Surface flow reaching the river \tab m per time step \cr
+   \code{qtot} \tab Total flow reaching the river, \code{qb + qof} \tab m per time step \cr
+   \code{ea} \tab Actual evapotranspiration \tab m per time step \cr
+   \code{s} \tab Saturated zone deficit, area-weighted, end of step \tab m \cr
+   \code{srz} \tab Root zone deficit, area-weighted, end of step \tab m \cr
+   \code{suz} \tab Unsaturated zone storage, area-weighted, end of step \tab m \cr
+   \code{sur} \tab Surface water in transit between HRUs, area-weighted, end of step \tab m \cr
+}
+}
+
+\section{Water balance}{
+
+Rain in, minus flow and evaporation out, equals the increase in storage.
+Deficits count as start minus end; storage as end minus start.
+\itemize{
+\item Classic: \code{(Sbar0 - sbar) + (Sr0 - srz) + suz}
+\item Dynamic: \code{(S0 - s) + (Sr0 - srz) + suz + sur}
+}
+}
+
 \section{Terrain}{
 \tabular{lll}{
    Name \tab Meaning \tab Units \cr
@@ -92,16 +154,19 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    \verb{tan β} \tab Local slope \tab m/m \cr
    \code{ti} \tab Topographic index, ln(a / tan β) \tab ln(m) \cr
    \code{min_slope} \tab Smallest slope allowed, to avoid dividing by zero \tab m/m \cr
+   \code{river_cells} \tab Upslope cells needed to count as river \tab cells \cr
+   \code{band_width} \tab Width of each distance band from the river \tab m \cr
 }
 }
 
 \section{Functions}{
 
 \itemize{
-\item Terrain: \code{\link[=compute_ti]{compute_ti()}}, \code{\link[=make_classes]{make_classes()}}
-\item Model: \code{\link[=run_topmodel]{run_topmodel()}}, built from \code{\link[=mean_index]{mean_index()}}, \code{\link[=init_sbar]{init_sbar()}},
-\code{\link[=local_deficit]{local_deficit()}}, \code{\link[=infil_excess]{infil_excess()}}, \code{\link[=root_zone]{root_zone()}}, \code{\link[=unsat_zone]{unsat_zone()}},
-\code{\link[=baseflow]{baseflow()}} and \code{\link[=route_flow]{route_flow()}}
+\item Terrain: \code{\link[=compute_ti]{compute_ti()}}, \code{\link[=make_classes]{make_classes()}}, \code{\link[=build_hrus]{build_hrus()}},
+\item Classic model: \code{\link[=run_topmodel]{run_topmodel()}}, built from \code{\link[=mean_index]{mean_index()}},
+\code{\link[=init_sbar]{init_sbar()}}, \code{\link[=local_deficit]{local_deficit()}}, \code{\link[=baseflow]{baseflow()}} and \code{\link[=route_flow]{route_flow()}}
+\item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and
+\item Shared by both: \code{\link[=infil_excess]{infil_excess()}}, \code{\link[=root_zone]{root_zone()}}, \code{\link[=unsat_zone]{unsat_zone()}}
 \item Evaluation: \code{\link[=nse]{nse()}}
 }
 }
@@ -114,6 +179,14 @@ Bulletin, 24(1), 43-69.
 Beven, K., Lamb, R., Quinn, P., Romanowicz, R. and Freer, J. (1995).
 TOPMODEL. In V. P. Singh (Ed.), Computer Models of Watershed Hydrology.
 Water Resources Publications.
+
+Beven, K. and Freer, J. (2001). A dynamic TOPMODEL. Hydrological
+Processes, 15(10), 1993-2011.
+
+Quinn, P., Beven, K., Chevallier, P. and Planchon, O. (1991). The
+prediction of hillslope flow paths for distributed hydrological
+modelling using digital terrain models. Hydrological Processes, 5(1),
+59-79.
 }
 \author{
 \strong{Maintainer}: Dr James Hardwick \email{j.hardwick2@newcastle.ac.uk}

@@ -2,14 +2,14 @@
 % Please edit documentation in R/deficit.R
 \name{local_deficit}
 \alias{local_deficit}
-\title{local deficit}
+\title{Local saturation deficit}
 \usage{
 local_deficit(Sbar, m, lambda, index)
 }
 \arguments{
-\item{Sbar}{mean saturation deficit in m}
+\item{Sbar}{Mean saturation deficit (m)}
 
-\item{m}{decay parameter for soil transmisitivty with deficit, in meters}
+\item{m}{decay parameter for soil transmisitivity with deficit (m)}
 
 \item{lambda}{single value of lambda}
 
@@ -19,5 +19,6 @@ local_deficit(Sbar, m, lambda, index)
 a numeric vector of local deficits in meters, one per class
 }
 \description{
-Local deficit calculation that takes the mean saturation deficit (Sbar) in meters, m (meters) controls decay of soil transmisitivty
+Calculates the saturation deficity for each class from the catchment mean and its topographic index: Sbar + m * (lambda - index).
+Classes wetter than average get a smaller deficit: zero or below mean saturated.
 }

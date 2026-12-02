@@ -10,8 +10,8 @@ mean_index(topidx)
 \item{topidx}{Data frame with columns 'index' and 'area'}
 }
 \value{
-a single decimal value of lambda
+A single numeric value: the mean topographic index, ln(m)
 }
 \description{
-Area-weighted mean of the topographic index over all classes
+Area weighted mean of the topographic index across all classes, lambda.
 }

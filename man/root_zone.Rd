@@ -2,7 +2,7 @@
 % Please edit documentation in R/root_zone.R
 \name{root_zone}
 \alias{root_zone}
-\title{root zone water balance for one time step}
+\title{Root zone water balance per time step}
 \usage{
 root_zone(Srz, infil, ETp, SrMax)
 }

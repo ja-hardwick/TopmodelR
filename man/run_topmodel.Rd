@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_topmodel.R
 \name{run_topmodel}
 \alias{run_topmodel}
-\title{run top model}
+\title{Run the classic TOPMODEL}
 \usage{
 run_topmodel(
   rain,
@@ -20,33 +20,57 @@ run_topmodel(
 )
 }
 \arguments{
-\item{rain}{value of rainfall in m each timestep}
+\item{rain}{Rainfall, one value per time step (m per time step).}
 
-\item{topidx}{topographic index with two columns, index and area}
+\item{topidx}{Data frame of topographic index classes with columns
+\code{index} and \code{area}, from \code{\link[=make_classes]{make_classes()}}.}
 
-\item{qs0}{stream flow at the start, in m/h}
+\item{qs0}{Streamflow at the start (m/h), used to work out the starting
+mean saturation deficit with \code{\link[=init_sbar]{init_sbar()}}.}
 
-\item{lnTe}{log of the transmissivity of the saturated soil, ln(m^2/h)}
+\item{lnTe}{Log of saturated soil transmissivity, ln(m^2/h).}
 
-\item{dt}{timestep (hours)}
+\item{dt}{Time step length (hours).}
 
-\item{m}{decay parameter for soil transmisitivty with deficit, in m}
+\item{m}{Transmissivity decay parameter (m).}
 
-\item{ETp}{potential evapotranspiration (m) used to calculate actual evapotranspiration}
+\item{ETp}{Potential evapotranspiration, one value per time step
+(m per time step).}
 
-\item{Sr0}{inital mean soil moisture deficit in the root zone (m)}
+\item{Sr0}{Root zone deficit at the start, the same in every class (m).}
 
-\item{SrMax}{maximum mean soil moisture deficit in the root zone (m)}
+\item{SrMax}{Root zone capacity, its largest possible deficit (m).}
 
 \item{td}{Unsaturated zone delay per metre of deficit (h/m).}
 
-\item{h}{time-area histogram, the fraction of flow arriving after hour 0, default value = 1}
+\item{h}{Time-area histogram: the fraction of flow arriving after 0, 1,
+2 ... time steps of delay, summing to 1. Default \code{1}, meaning no
+routing.}
 
-\item{k0}{surface hydraulic condunctivity, infiltration capacity in m/h}
+\item{k0}{Surface infiltration capacity (m/h). Default \code{Inf}, meaning no
+infiltration excess.}
 }
 \value{
-returns data frame of baseflow (m), overland flow (m), total discharge (m) and catchment mean saturation deficit (m), actual evaporation and root zone deficit, the infiltration excess overland flow
+A data frame with one row per time step, all area-weighted over
+the catchment:
+\describe{
+\item{qb}{Baseflow (m per time step).}
+\item{qof}{Overland flow: saturation excess plus \code{fex} (m per time step).}
+\item{qtot}{Flow entering the channel, \code{qb + qof}, before routing
+(m per time step).}
+\item{sbar}{Mean saturation deficit, end of step (m).}
+\item{ea}{Actual evapotranspiration (m per time step).}
+\item{srz}{Root zone deficit, end of step (m).}
+\item{suz}{Unsaturated zone storage, end of step (m).}
+\item{q}{Flow at the outlet, after routing (m per time step).}
+\item{fex}{Infiltration excess part of \code{qof} (m per time step).}
+}
 }
 \description{
-Simulates catchment streamflow with TOPMODEL, with root zone, unsaturated zone and saturated zone stores for each topographic index class, and channel routing
+Simulates catchment streamflow with classic, lumped TOPMODEL. The
+catchment has one saturated zone, described by its mean saturation
+deficit, while each topographic index class has its own root zone and
+unsaturated zone. Overland flow comes from saturated classes and,
+optionally, from infiltration excess; flow can be routed to the outlet
+with a time-area histogram.
 }

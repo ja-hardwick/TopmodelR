@@ -1,6 +1,6 @@
 #' Unsaturated zone
 #'
-#' water is routed from the root zone through the unsaturated zone store.
+#' Water is routed from the root zone through the unsaturated zone store.
 #' @param Suz Numeric vector. Unsaturated zone storage at the start of the
 #'   time step \[L\].
 #' @param drain Numeric vector. Drainage into the unsaturated zone from the
@@ -20,7 +20,7 @@
 #'     \item{excess}{Storage above the local deficit, removed from the store
 #'       \[L\]. Usually routed as saturation-excess overland flow.}
 #'   }
-#'   @export
+#'@export
 unsat_zone <- function(Suz, drain, S, td, dt) {
   Suz <- Suz + drain
 
