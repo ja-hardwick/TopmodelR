@@ -1,5 +1,7 @@
 ## TOPMODEL in R
 
+# topmodelR <img src="man/figures/logo.png" align="right" height="138" alt="" />
+ 
 An R implementation of TOPMODEL, the rainfall-runoff model originally written in Fortran by [Beven (1995)](https://hess.copernicus.org/articles/25/527/2021/). 
 Whilst [others](https://github.com/ICHydro/topmodel/tree/master/topmodel) have converted the original Fortran code to R; I'm writing my own for two reasons:
 
