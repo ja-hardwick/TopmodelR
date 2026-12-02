@@ -16,7 +16,7 @@ DEM and for comparing simulations with observations.
 \itemize{
 \item \strong{Classic} (\code{\link[=run_topmodel]{run_topmodel()}}): one catchment-wide saturated store,
 with local wetness worked out from the topographic index.
-\item \strong{Dynamic} (\code{run_dynamic()}): the catchment is split into
+\item \strong{Dynamic} (\code{\link[=run_dynamic]{run_dynamic()}}): the catchment is split into
 hydrological response units (HRUs), each with its own stores, and
 water flows between them downslope.
 }
@@ -43,7 +43,7 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    \code{ETp} \tab Potential evapotranspiration, one value per time step \tab m per time step \cr
    \code{dt} \tab Length of each time step \tab h \cr
    \code{topidx} \tab Classic model: index classes, columns \code{index} and \code{area} \tab ln(m); fraction \cr
-   \code{unit_tab} \tab Dynamic model: table of HRUs, from \code{build_units()} \tab see below \cr
+   \code{unit_tab} \tab Dynamic model: table of HRUs, from \code{build_hrus()} \tab see below \cr
    \code{W_units} \tab Dynamic model: share of each HRU's outflow going to each other HRU \tab fraction \cr
    \code{W_river} \tab Dynamic model: share of each HRU's outflow going to the river \tab fraction \cr
 }
@@ -162,12 +162,10 @@ Deficits count as start minus end; storage as end minus start.
 \section{Functions}{
 
 \itemize{
-\item Terrain: \code{\link[=compute_ti]{compute_ti()}}, \code{\link[=make_classes]{make_classes()}}, \code{build_units()},
-\code{flow_shares()}, \code{enforce_order()}
+\item Terrain: \code{\link[=compute_ti]{compute_ti()}}, \code{\link[=make_classes]{make_classes()}}, \code{\link[=build_hrus]{build_hrus()}},
 \item Classic model: \code{\link[=run_topmodel]{run_topmodel()}}, built from \code{\link[=mean_index]{mean_index()}},
 \code{\link[=init_sbar]{init_sbar()}}, \code{\link[=local_deficit]{local_deficit()}}, \code{\link[=baseflow]{baseflow()}} and \code{\link[=route_flow]{route_flow()}}
-\item Dynamic model: \code{run_dynamic()}, built from \code{lateral_kw()} and
-\code{exchange()}
+\item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and
 \item Shared by both: \code{\link[=infil_excess]{infil_excess()}}, \code{\link[=root_zone]{root_zone()}}, \code{\link[=unsat_zone]{unsat_zone()}}
 \item Evaluation: \code{\link[=nse]{nse()}}
 }

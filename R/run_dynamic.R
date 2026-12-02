@@ -1,3 +1,42 @@
+#' Run the dynamic, spatially distributed TOPMODEL
+#'
+#' Simulates catchment streamflow with the catchment split into
+#' hydrological response units (HRUs). Each HRU has its own root zone,
+#' unsaturated zone and saturated zone. Water flows between HRUs
+#' downslope, both underground (solved exactly each step) and over the
+#' surface, where it can soak back in. After Beven and Freer (2001).
+#'
+#' @param rain Rainfall, one value per time step (m per time step).
+#' @param ETp Potential evapotranspiration, one value per time step
+#'   (m per time step).
+#' @param unit_tab The HRU table, from [build_hrus()].
+#' @param W_units Share of each HRU's outflow going to each other HRU,
+#'   from [build_hrus()].
+#' @param W_river Share of each HRU's outflow going to the river, from
+#'   [build_hrus()].
+#' @param S0 Saturated zone deficit at the start (m): one value, or one
+#'   per HRU.
+#' @param Sr0 Root zone deficit at the start (m).
+#' @param SrMax Root zone capacity, its largest possible deficit (m).
+#' @param m Transmissivity decay parameter (m).
+#' @param lnTe Log of saturated soil transmissivity, ln(m^2/h).
+#' @param td Unsaturated zone delay per metre of deficit (h/m).
+#' @param dt Time step length (hours).
+#' @param k0 Surface infiltration capacity (m/h). Default `Inf`, meaning
+#'   no infiltration excess.
+#' @return A data frame with one row per time step, all area-weighted
+#'   over the catchment:
+#'   \describe{
+#'     \item{qb}{Subsurface flow reaching the river (m per time step).}
+#'     \item{qof}{Surface flow reaching the river (m per time step).}
+#'     \item{qtot}{Total flow reaching the river, `qb + qof`.}
+#'     \item{ea}{Actual evapotranspiration (m per time step).}
+#'     \item{s}{Saturated zone deficit, end of step (m).}
+#'     \item{srz}{Root zone deficit, end of step (m).}
+#'     \item{suz}{Unsaturated zone storage, end of step (m).}
+#'     \item{sur}{Surface water in transit between HRUs, end of step (m).}
+#'   }
+#' @export
 run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
                         S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf) {
 

@@ -12,7 +12,7 @@
 #' @return A list with `unit_tab` (the units table), `W_units` and
 #'   `W_river` (flow sharing), and the rasters `unit`, `river` and `ti`.
 #' @export
-build_units <- function(dem, river_cells = 400, band_width = 250,
+build_hrus <- function(dem, river_cells = 400, band_width = 250,
                         n_band = 6, n_ti = 8) {
   cs <- terra::res(dem)[1]
 

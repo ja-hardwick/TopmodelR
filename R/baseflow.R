@@ -1,13 +1,13 @@
 #' baseflow
 #'
-#' Calculates base flow
+#' Calculates baseflow for the lumped version of TOPMODEL, from the a catchment's mean saturation deficit.
 #'
-#' @param Sbar description
-#' @param m description
-#' @param lnTe description
-#' @param lambda description
-#' @param dt description
-#' @return description
+#' @param Sbar Mean saturation deficit (m)
+#' @param m Transmissivity decay parameter (m)
+#' @param lnTe Log of saturated soil transmissivity, ln(m^2/h)
+#' @param lambda Area-weighted mean topographic index, from [mean_index()]
+#' @param dt Time step length (h)
+#' @return Baseflow, single numeric value (m per dt)
 #' @export
 baseflow <- function(Sbar, m, lnTe, lambda, dt){
   Q_0 <- exp(lnTe - lambda) * dt

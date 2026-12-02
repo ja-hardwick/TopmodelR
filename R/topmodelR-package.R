@@ -8,7 +8,7 @@
 #' @section Two models:
 #' * **Classic** ([run_topmodel()]): one catchment-wide saturated store,
 #'   with local wetness worked out from the topographic index.
-#' * **Dynamic** (`run_dynamic()`): the catchment is split into
+#' * **Dynamic** ([run_dynamic()]): the catchment is split into
 #'   hydrological response units (HRUs), each with its own stores, and
 #'   water flows between them downslope.
 #'
@@ -29,7 +29,7 @@
 #' | `ETp` | Potential evapotranspiration, one value per time step | m per time step |
 #' | `dt` | Length of each time step | h |
 #' | `topidx` | Classic model: index classes, columns `index` and `area` | ln(m); fraction |
-#' | `unit_tab` | Dynamic model: table of HRUs, from `build_units()` | see below |
+#' | `unit_tab` | Dynamic model: table of HRUs, from `build_hrus()` | see below |
 #' | `W_units` | Dynamic model: share of each HRU's outflow going to each other HRU | fraction |
 #' | `W_river` | Dynamic model: share of each HRU's outflow going to the river | fraction |
 #'
@@ -126,12 +126,10 @@
 #' | `band_width` | Width of each distance band from the river | m |
 #'
 #' @section Functions:
-#' * Terrain: [compute_ti()], [make_classes()], `build_units()`,
-#'   `flow_shares()`, `enforce_order()`
+#' * Terrain: [compute_ti()], [make_classes()], [build_hrus()],
 #' * Classic model: [run_topmodel()], built from [mean_index()],
 #'   [init_sbar()], [local_deficit()], [baseflow()] and [route_flow()]
-#' * Dynamic model: `run_dynamic()`, built from `lateral_kw()` and
-#'   `exchange()`
+#' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and
 #' * Shared by both: [infil_excess()], [root_zone()], [unsat_zone()]
 #' * Evaluation: [nse()]
 #'

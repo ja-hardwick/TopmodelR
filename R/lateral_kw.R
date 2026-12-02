@@ -1,6 +1,6 @@
 #' Lateral subsurface flow for one time step, solved exactly
 #'
-#' Works out how much water drains laterally out of each unit during a
+#' Calculates how much water drains laterally out of each unit during a
 #' time step, and each unit's deficit at the end of it. Drainage follows
 #' a * exp(-S / m), with a = T0 * tan(beta) / L, and water arriving at a
 #' steady rate during the step. The equation is solved exactly over the

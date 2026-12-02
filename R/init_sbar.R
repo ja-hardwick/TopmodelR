@@ -1,4 +1,4 @@
-#' initial mean saturation deficit at the start
+#' Initial mean saturation deficit at the start
 #'
 #' Calculates the initial mean saturation deficit from the streamflow at the start, assuming all flow at that moment is baseflow
 #' @param qs0 stream flow at the start, in m/h

@@ -11,6 +11,9 @@ compute_ti(dem, min_slope = 0.001)
 
 \item{min_slope}{minimum slope for allowed to avoid dividing by zero on flat cells, default is 0.001}
 }
+\value{
+A SpatRaster of topographic index values, ln(m)
+}
 \description{
-takes a regularly grided digital elevation model and minimum slope to calculate topographic index ready for run_topmodel
+Calculates topographic index, ln(a/tan (beta)), for every cells of a filled digital elevation mode for use in either \code{\link[=make_classes]{make_classes()}} or \code{\link[=build_hrus]{build_hrus()}}.
 }

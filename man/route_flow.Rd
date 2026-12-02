@@ -9,7 +9,7 @@ route_flow(gen, h)
 \arguments{
 \item{gen}{water generated each time step before routing, in m per time step}
 
-\item{h}{time-area histogram, the fraction of flow arriving after hour 0}
+\item{h}{time-area histogram, the fraction of flow arriving after hour 0, 1, 2, 3 ect.; should sum to 1}
 }
 \value{
 flow at the outlet each time step, in m per time step
