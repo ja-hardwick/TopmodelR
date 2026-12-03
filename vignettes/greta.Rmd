@@ -31,6 +31,26 @@ area <- global(!is.na(dem), "sum")[1, 1] * prod(res(dem))   # m²
 area / 1e6                                                   # km²
 ```
 
+## Removing depressions
+
+DEMs usually contain depressions: cells lower than all their neighbours, where
+water could get trapped. `breach_dem()` removes them by cutting a channel
+through each depression It needs WhiteboxTools, so this step only runs if
+it's installed; otherwise the vignette carries on with the original DEM.
+
+```{r breach}
+has_wbt <- requireNamespace("whitebox", quietly = TRUE) &&
+           isTRUE(whitebox::check_whitebox_binary())
+
+pits <- function(x) global(terrain(x, v = "flowdir") == 0, "sum", na.rm = TRUE)[1, 1]
+pits(dem)
+
+if (has_wbt) {
+  dem <- breach_dem(dem)
+  pits(dem)
+}
+```
+
 ## Topographic index classes
 
 TOPMODEL groups cells by their topographic index, ln(a / tan β).
