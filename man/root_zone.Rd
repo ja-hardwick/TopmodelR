@@ -24,5 +24,5 @@ A list with three elements, all in m per time step:
 }
 }
 \description{
-Fills the root zone with infiltration, drains any water beyond capacity to the saturated zone, water removed via evaporation.
+Fills the root zone with infiltration, drains any water beyond capacity to the unsaturated zone, water removed via evaporation.
 }

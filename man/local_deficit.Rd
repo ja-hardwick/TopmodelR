@@ -11,12 +11,12 @@ local_deficit(Sbar, m, lambda, index)
 
 \item{m}{decay parameter for soil transmisitivity with deficit (m)}
 
-\item{lambda}{single value of lambda}
+\item{lambda}{Area weighted mean topographic index, from \code{\link[=mean_index]{mean_index()}}}
 
-\item{index}{a vector of topographic index values one per class}
+\item{index}{Topographic index of each class, ln(m)}
 }
 \value{
-a numeric vector of local deficits in meters, one per class
+Local saturation deficit one per class (m)
 }
 \description{
 Calculates the saturation deficity for each class from the catchment mean and its topographic index: Sbar + m * (lambda - index).

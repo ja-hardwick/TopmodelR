@@ -2,7 +2,7 @@
 % Please edit documentation in R/route_flow.R
 \name{route_flow}
 \alias{route_flow}
-\title{Route flow}
+\title{Route flow to the outlet}
 \usage{
 route_flow(gen, h)
 }
@@ -15,5 +15,5 @@ route_flow(gen, h)
 flow at the outlet each time step, in m per time step
 }
 \description{
-route flow using time-area histogram from distance in time to outlet and fraction of the area.
+Delays and spreads flow moving downslope to the outlet using a time-area histogram; with each time step's flow is divided over the following steps according to 'h'
 }

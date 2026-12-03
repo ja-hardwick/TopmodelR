@@ -7,12 +7,12 @@
 compute_ti(dem, min_slope = 0.001)
 }
 \arguments{
-\item{dem}{a SpatRaster digital elevation model with puts filled and NA outside the catchment, in m}
+\item{dem}{a 'SpatRaster' digital elevation model with puts filled and NA outside the catchment, in m}
 
 \item{min_slope}{minimum slope for allowed to avoid dividing by zero on flat cells, default is 0.001}
 }
 \value{
-A SpatRaster of topographic index values, ln(m)
+A 'SpatRaster' of topographic index values, ln(m)
 }
 \description{
 Calculates topographic index, ln(a/tan (beta)), for every cells of a filled digital elevation mode for use in either \code{\link[=make_classes]{make_classes()}} or \code{\link[=build_hrus]{build_hrus()}}.

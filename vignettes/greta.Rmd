@@ -1,0 +1,134 @@
+---
+title: "Example running: modelling the River Greta in topmodelR"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Modelling the River Greta}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+This vignette runs TOPMODEL on the River Greta, a tributary of the Tees
+in County Durham, using the example data contained within `topmodelR`.
+
+```{r setup}
+library(topmodelR)
+library(terra)
+```
+
+## The catchment
+
+The package includes a 50 m DEM of the River Greta, clipped to the catchment above the
+Rutherford Bridge gauge.
+
+```{r dem}
+dem <- rast(system.file("extdata", "greta_dem.tif", package = "topmodelR"))
+plot(dem, main = "River Greta: elevation (m)")
+
+area <- global(!is.na(dem), "sum")[1, 1] * prod(res(dem))   # m²
+area / 1e6                                                   # km²
+```
+
+## Topographic index classes
+
+TOPMODEL groups cells by their topographic index, ln(a / tan β).
+High values, along the valley floors, are where the catchment saturates first.
+
+```{r ti}
+ti <- compute_ti(dem)
+plot(ti, main = "Topographic index")
+
+topidx <- make_classes(ti, n = 16)
+head(topidx)
+```
+
+## Rain and flow
+
+`greta` holds hourly rain (mm) and flow (m³/s). The model works in metres
+of water per time step, so both are converted. We use three months of
+winter 2003, which have no gaps.
+
+```{r data}
+win <- greta[greta$dateTime >= as.POSIXct("2003-01-01", tz = "UTC") &
+             greta$dateTime <  as.POSIXct("2003-04-01", tz = "UTC"), ]
+stopifnot(!anyNA(win$rain_mm), !anyNA(win$q_m3s))
+
+rain <- win$rain_mm / 1000                 # mm to m per hour
+qobs <- win$q_m3s * 3600 / area            # m³/s to m per hour
+ETp  <- rep(0.00002, nrow(win))            # a simple winter value, m per hour
+```
+
+## Running the model
+
+```{r run}
+out <- run_topmodel(rain = rain, ETp = ETp, topidx = topidx,
+                    qs0 = qobs[1], Sr0 = 0.01, SrMax = 0.05,
+                    m = 0.01, lnTe = 2, td = 10, dt = 1)
+
+plot(win$dateTime, qobs * 1000, type = "l", col = "grey40",
+     xlab = "", ylab = "Flow (mm/h)")
+lines(win$dateTime, out$q * 1000, col = "blue")
+legend("topright", c("Observed", "Model"), col = c("grey40", "blue"), lty = 1)
+
+nse(qobs, out$q)
+```
+
+The parameters here are rough guesses. Try changing `m`, the most
+important parameter for this catchment, and see how the fit changes.
+
+## Checking the water balance
+
+Rain in, minus flow and evaporation out, should equal the change in storage.
+
+```{r balance}
+Sbar0 <- init_sbar(qobs[1], lnTe = 2, lambda = mean_index(topidx), m = 0.01)
+
+sum(rain) - sum(out$qtot) - sum(out$ea)
+(Sbar0 - tail(out$sbar, 1)) + (0.01 - tail(out$srz, 1)) + tail(out$suz, 1)
+```
+
+## A (very) quick calibration
+
+Random parameter sets, each assessed using Nash-Sutcliffe efficiency. This is purly illustrative, given real calibration would be more runs and test against a separate observation period to confirm. 
+
+```{r calibration}
+set.seed(42)
+n_runs <- 150
+score  <- 96:nrow(win)                       # skip the first 4 days as warm-up
+
+pars <- data.frame(
+  m     = runif(n_runs, 0.002, 0.05),
+  lnTe  = runif(n_runs, -2, 5),
+  SrMax = runif(n_runs, 0.005, 0.1),
+  td    = exp(runif(n_runs, log(1), log(100))),
+  nse   = NA
+)
+
+for (i in seq_len(n_runs)) {
+  out_i <- run_topmodel(rain = rain, ETp = ETp, topidx = topidx,
+                        qs0 = qobs[1], Sr0 = 0.01, SrMax = pars$SrMax[i],
+                        m = pars$m[i], lnTe = pars$lnTe[i], td = pars$td[i], dt = 1)
+  pars$nse[i] <- nse(qobs[score], out_i$q[score])
+}
+
+pars <- pars[order(-pars$nse), ]
+head(pars, 5)
+```
+
+The best performing calibration run, with discharge plotted and converted back to m³/s:
+
+```{r best}
+b <- pars[1, ]
+out_b <- run_topmodel(rain = rain, ETp = ETp, topidx = topidx,
+                      qs0 = qobs[1], Sr0 = 0.01, SrMax = b$SrMax,
+                      m = b$m, lnTe = b$lnTe, td = b$td, dt = 1)
+
+to_cumecs <- function(q, area, dt) q * area / (dt * 3600)
+
+plot(win$dateTime, win$q_m3s, type = "l", col = "grey40",
+     xlab = "", ylab = expression(Flow~(m^3/s)))
+lines(win$dateTime, to_cumecs(out_b$q, area, 1), col = "blue")
+legend("topright", c("Observed", "Best of 30"), col = c("grey40", "blue"), lty = 1)
+```
