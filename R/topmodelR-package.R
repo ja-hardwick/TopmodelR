@@ -45,6 +45,8 @@
 #' | `qs0` | Streamflow at the start, used to find `Sbar0` | m/h | classic |
 #' | `h` | Time-area histogram for routing; `1` means no routing | fractions summing to 1 | classic |
 #' | `S0` | Saturated zone deficit at the start, one value or one per HRU | m | dynamic |
+#' | `h` | Time-area histogram for routing; `1` mean routing is turned off| fractions sum to 1| both
+#' | `vr` | Channel flow velocity, used by [make_h()] | m/h | both |
 #'
 #' @section The HRU table (unit_tab):
 #' | Column | Meaning | Units |
@@ -126,7 +128,7 @@
 #' | `band_width` | Width of each distance band from the river | m |
 #'
 #' @section Functions:
-#' * Terrain: [compute_ti()], [make_classes()], [build_hrus()],
+#' * Terrain: [compute_ti()], [make_classes()], [build_hrus()],[channel_distance()], [make_h()]
 #' * Classic model: [run_topmodel()], built from [mean_index()],
 #'   [init_sbar()], [local_deficit()], [baseflow()] and [route_flow()]
 #' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and
