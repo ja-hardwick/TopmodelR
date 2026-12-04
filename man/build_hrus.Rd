@@ -4,7 +4,14 @@
 \alias{build_hrus}
 \title{Build hydrological response units for run_dynamic()}
 \usage{
-build_hrus(dem, river_cells = 400, band_width = 250, n_band = 6, n_ti = 8)
+build_hrus(
+  dem,
+  river_cells = 400,
+  band_width = 250,
+  n_band = 6,
+  n_ti = 8,
+  landuse = NULL
+)
 }
 \arguments{
 \item{dem}{A filled \code{SpatRaster} of elevations (m), \code{NA} outside the catchment.}
@@ -16,6 +23,8 @@ build_hrus(dem, river_cells = 400, band_width = 250, n_band = 6, n_ti = 8)
 \item{n_band}{Number of distance bands; the last takes everything beyond. Default 6.}
 
 \item{n_ti}{Number of topographic index classes. Default 8.}
+
+\item{landuse}{A landuse \code{SpatRaster} same extent as DEM}
 }
 \value{
 A list with \code{unit_tab} (the units table), \code{W_units} and

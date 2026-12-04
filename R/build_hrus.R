@@ -9,11 +9,12 @@
 #' @param band_width Width of each distance band (m). Default 250.
 #' @param n_band Number of distance bands; the last takes everything beyond. Default 6.
 #' @param n_ti Number of topographic index classes. Default 8.
+#' @param landuse A landuse `SpatRaster` same extent as DEM
 #' @return A list with `unit_tab` (the units table), `W_units` and
 #'   `W_river` (flow sharing), and the rasters `unit`, `river` and `ti`.
 #' @export
 build_hrus <- function(dem, river_cells = 400, band_width = 250,
-                        n_band = 6, n_ti = 8) {
+                        n_band = 6, n_ti = 8, landuse = NULL) {
   cs <- terra::res(dem)[1]
 
   # River
@@ -30,8 +31,16 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   ti_max <- terra::global(ti, "max", na.rm = TRUE)[1, 1]
   cls    <- terra::clamp(floor((ti - ti_min) / ((ti_max - ti_min) / n_ti)) + 1,
                          upper = n_ti)
+  if(is.null(landuse)){
+    lu <- dem * 0 + 1
+    n_lu <- 1
+  }else{
+    terra::compareGeom(dem, landuse)
+    lu <- landuse
+    n_lu <- max(terra::values(landuse), na.rm = TRUE)
+  }
 
-  unit <- (band - 1) * n_ti + cls
+  unit <- ((band - 1) * n_ti + (cls - 1)) * n_lu + lu
 
   # Units table
   unit_tab <- terra::zonal(ti, unit, fun = "mean", na.rm = TRUE)
@@ -40,8 +49,9 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   cnt <- terra::freq(unit)
   unit_tab$cells <- cnt$count[match(unit_tab$unit, cnt$value)]
   unit_tab$area  <- unit_tab$cells / sum(cnt$count)
-  unit_tab$band  <- ceiling(unit_tab$unit / n_ti)
-  unit_tab$class <- (unit_tab$unit - 1) %% n_ti + 1
+  unit_tab$band  <- (unit_tab$unit - 1) %/% (n_lu * n_ti) + 1
+  unit_tab$class <- ((unit_tab$unit - 1) %/% n_lu) %% n_ti + 1
+  unit_tab$landuse <- (unit_tab$unit - 1) %% n_lu + 1
 
   tanb <- terra::clamp(tan(terra::terrain(dem, v = "slope", unit = "radians")),
                        lower = 0.001)
