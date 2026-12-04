@@ -171,7 +171,7 @@ Deficits count as start minus end; storage as end minus start.
 \code{\link[=init_sbar]{init_sbar()}}, \code{\link[=local_deficit]{local_deficit()}}, \code{\link[=baseflow]{baseflow()}} and \code{\link[=route_flow]{route_flow()}}
 \item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and parameters bt land use/cover. with \code{\link[=hru_params]{hru_params()}}
 \item Shared by both: \code{\link[=infil_excess]{infil_excess()}}, \code{\link[=root_zone]{root_zone()}}, \code{\link[=unsat_zone]{unsat_zone()}}
-\item Evaluation: \code{\link[=nse]{nse()}}, \code{\link[=kge]{kge()}}, \code{\link[=sample_pars]{sample_pars()}}, \code{\link[=expand_pars]{expand_pars()}}, \code{\link[=score_pars]{score_pars()}}, \code{\link[=glue_run]{glue_run()}}, \code{\link[=glue_bounds]{glue_bounds()}} and \code{\link[=plot_glue]{plot_glue()}}
+\item Evaluation: \code{\link[=nse]{nse()}}, \code{\link[=kge]{kge()}}, \code{\link[=sample_pars]{sample_pars()}}, \code{\link[=expand_pars]{expand_pars()}}, \code{\link[=score_pars]{score_pars()}},\code{\link[=plot_dot_plot]{plot_dot_plot()}}, \code{\link[=glue_run]{glue_run()}}, \code{\link[=glue_bounds]{glue_bounds()}}, \code{\link[=plot_glue]{plot_glue()}} and \code{\link[=glue_eval]{glue_eval()}}
 }
 }
 

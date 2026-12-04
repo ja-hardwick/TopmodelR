@@ -136,7 +136,7 @@
 #'   [init_sbar()], [local_deficit()], [baseflow()] and [route_flow()]
 #' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and parameters bt land use/cover. with [hru_params()]
 #' * Shared by both: [infil_excess()], [root_zone()], [unsat_zone()]
-#' * Evaluation: [nse()], [kge()], [sample_pars()], [expand_pars()], [score_pars()], [glue_run()], [glue_bounds()] and [plot_glue()]
+#' * Evaluation: [nse()], [kge()], [sample_pars()], [expand_pars()], [score_pars()],[plot_dot_plot()], [glue_run()], [glue_bounds()], [plot_glue()] and [glue_eval()]
 #'
 #' @references
 #' Beven, K. J. and Kirkby, M. J. (1979). A physically based, variable
