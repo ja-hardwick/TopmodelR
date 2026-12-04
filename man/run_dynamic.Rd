@@ -17,7 +17,8 @@ run_dynamic(
   lnTe,
   td,
   dt,
-  k0 = Inf
+  k0 = Inf,
+  h = 1
 )
 }
 \arguments{
@@ -51,6 +52,8 @@ per HRU.}
 
 \item{k0}{Surface infiltration capacity (m/h). Default \code{Inf}, meaning
 no infiltration excess.}
+
+\item{h}{Time-area histogram for channel routing, Default \code{1}, meaning no routing.}
 }
 \value{
 A data frame with one row per time step, all area-weighted
@@ -64,6 +67,7 @@ over the catchment:
 \item{srz}{Root zone deficit, end of step (m).}
 \item{suz}{Unsaturated zone storage, end of step (m).}
 \item{sur}{Surface water in transit between HRUs, end of step (m).}
+\item{q}{Flow at the outlet, after channel routing (m per time step).}
 }
 }
 \description{
