@@ -52,7 +52,14 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   Suz <- rep(0,   n_u)                  # unsaturated zone storage
   surf_in <- rep(0, n_u)
 
-  # Records: one per time step
+  # Parameters: a value for either all HRUs or one per HRU
+  SrMax <- rep(SrMax, length.out = n_u)
+  m     <- rep(m, length.out = n_u)
+  lnTe  <- rep(lnTe, length.out = n_u)
+  td    <- rep(td, length.out = n_u)
+  k0    <- rep(k0, length.out = n_u)
+
+  # One per time step
   qb  <- numeric(n_steps)   # subsurface flow reaching the river
   qof <- numeric(n_steps)   # overland flow: infiltration excess + saturation excess + return flow
   ea  <- numeric(n_steps)
@@ -74,7 +81,7 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
     for (i in ord) {
       r  <- uz$quz[i] + qin[i]                       # everything arriving at unit i this step
       kw <- lateral_kw(S = S[i], r = r, tanb = unit_tab$tanb[i], L = unit_tab$L[i],
-                       lnTe = lnTe, m = m, dt = dt)
+                       lnTe = lnTe[i], m = m[i], dt = dt)
       S[i]    <- kw$S
       qout[i] <- kw$qout
 
