@@ -24,6 +24,7 @@
 #' @param dt Time step length (hours).
 #' @param k0 Surface infiltration capacity (m/h). Default `Inf`, meaning
 #'   no infiltration excess.
+#' @param h Time-area histogram for channel routing, Default `1`, meaning no routing.
 #' @return A data frame with one row per time step, all area-weighted
 #'   over the catchment:
 #'   \describe{
@@ -35,10 +36,11 @@
 #'     \item{srz}{Root zone deficit, end of step (m).}
 #'     \item{suz}{Unsaturated zone storage, end of step (m).}
 #'     \item{sur}{Surface water in transit between HRUs, end of step (m).}
+#'     \item{q}{Flow at the outlet, after channel routing (m per time step).}
 #'   }
 #' @export
 run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
-                        S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf) {
+                        S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf, h = 1) {
 
   n_steps <- length(rain)
   n_u     <- nrow(unit_tab)
@@ -99,8 +101,9 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
     srz[t] <- sum(Srz * area)
     suz[t] <- sum(Suz * area)
   }
+  q <- route_flow(gen = qb + qof, h = h)
 
   data.frame(qb = qb, qof = qof, qtot = qb + qof,
              ea = ea, s = s, srz = srz, suz = suz,
-             sur = sur)
+             sur = sur, q = q)
 }

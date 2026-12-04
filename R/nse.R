@@ -9,6 +9,9 @@
 #'   predicting the mean of `obs`; below 0 is worse than the mean.
 #' @export
 nse <- function(obs, sim){
+  ok <- !is.na(obs) & !is.na(sim)
+  obs <- obs[ok]
+  sim <- sim[ok]
   nse <- 1 - sum((obs - sim)^2) /sum((obs - mean(obs))^2)
   nse
 }
