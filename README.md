@@ -36,10 +36,18 @@ vignette("greta", package = "topmodelR")
 
 For the details of the included example data use '?greta'.
 
-## Licence
-Package code: GPL-3. 
-River Greta Example data: Environment Agency and Ordnance Survey,
-under the Open Government Licence v3.0.
+## Licences
+**Package code:**
+
+- [GPL-3](LICENSE.md)
+
+**River Greta example data:**
+
+- [Rainfall and discharge](https://environment.data.gov.uk/hydrology/explore) under Environment Agency [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- [Digital elevation model 50 m](https://www.ordnancesurvey.co.uk/products/os-terrain-50) under Ordnance Survey [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- [CORINE Land cover 2018](https://land.copernicus.eu/en/products/corine-land-cover) Generated using European Union's Copernicus Land Monitoring Service information. Modified: reprojected to the DEM grid and clipped to the catchment.
+
+See `?greta` for full citations.
 
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)

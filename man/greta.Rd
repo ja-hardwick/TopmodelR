@@ -13,13 +13,23 @@ A data frame with 79,584 rows and 3 columns:
 }
 }
 \source{
-Rainfall and river flow: Environment Agency Hydrology Data
+\strong{Rainfall and river flow:} Environment Agency Hydrology Data
 Explorer, \url{https://environment.data.gov.uk/hydrology}. Contains
 Environment Agency information © Environment Agency and/or database
-right. DEM: OS Terrain 50, clipped to the catchment. Contains OS data
+right.
+
+\strong{Digital Elevation Model:} OS Terrain 50, clipped to the catchment. Contains OS data
 © Crown copyright and database right (2026). Both under the Open
 Government Licence v3.0,
 \url{https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/}.
+
+\strong{Land cover:} European Environment Agency (2020). CORINE Land Cover 2018
+(raster 100 m), version 2020_20u1 [Data set].
+\url{https://doi.org/10.2909/960998c1-1870-4e82-8051-6485205ebbac}.
+Generated using European Union's Copernicus Land Monitoring Service
+information; accessed through Google Earth Engine
+(COPERNICUS/CORINE/V20/100m) on 04.12.2026. Modified: reprojected to
+the DEM's 50 m grid and clipped to the catchment.
 Prepared by \code{data-raw/greta.R}.
 }
 \usage{
