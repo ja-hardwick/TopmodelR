@@ -1,8 +1,10 @@
 # River Greta (County Durham, NE England): example data for topmodelR
 # Hourly precipitation and outlet discharge from 15 minute records. 50 m resolution digital elevation model clipped to the catchment.
+# Land cover is also included from CORINE 2018 (100 m resolution) reprojected to the DEM grid and clipped to the catchment.
 
 library(tidyverse)
 library(lubridate)
+library(terra)
 
 in_dir <- "/Users/jah/Documents/work/random/greta_inputs"
 
@@ -30,3 +32,12 @@ usethis::use_data(greta, overwrite = TRUE, compress = "xz")
 # Adding dem
 dir.create("inst/extdata", recursive = TRUE, showWarnings = FALSE)
 file.copy(file.path(in_dir, "RiverGreta.tif"), "inst/extdata/greta_dem.tif", overwrite = TRUE)
+
+dem <- rast("inst/extdata/greta_dem.tif")
+
+# Adding landcover
+clc <- rast(file.path(in_dir, "greta_clc2018.tif"))
+lc  <- mask(project(clc, dem, method = "near"), dem)
+names(lc) <- "clc2018"
+writeRaster(lc, "inst/extdata/greta_landcover.tif", overwrite = TRUE,
+            datatype = "INT2U")

@@ -3,14 +3,19 @@
 #' Hourly rainfall and river flow for the River Greta, a tributary of the
 #' Tees in County Durham, England, gauged at Rutherford Bridge near Bowes
 #' (OS grid NZ 034 122). The catchment drains about 86 km² of upland
-#' moorlandof the North Pennines. The record runs from December 2002 to January 2012.
+#' moorlandof the North Pennines. The record runs from December 2002 to January 2012. Land cover varies but is domainted by peatland and moorland.
 #'
 #' Hourly timeseries data is aggregated from 15-minute records: rain is summed and flow is
 #' averaged.
 #'
-#' A matching 50 m DEM, clipped to the catchment (86.8 km²), ships with
+#' A matching 50 m DEM, clipped to the catchment (86.8 km²), is included within
 #' the package:
 #' `terra::rast(system.file("extdata", "greta_dem.tif", package = "topmodelR"))`.
+#'
+#'#' A matching resampled 50 m land cover raster, clipped to the catchment (86.8 km²), is included within
+#' the package:
+#' `terra::rast(system.file("extdata", "greta_landcover.tif", package = "topmodelR"))`.
+#'
 #'
 #' @format A data frame with 79,584 rows and 3 columns:
 #' \describe{

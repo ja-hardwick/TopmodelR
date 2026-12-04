@@ -64,6 +64,21 @@ topidx <- make_classes(ti, n = 16)
 head(topidx)
 ```
 
+## Land cover
+The package also includes a CORINE land cover raster for the catchment. Typical for upland UK catchments, two thirds of the catchment is peat bog with pastures in the lower sections. 
+```{r landcover}
+lc <- rast(system.file("extdata", "greta_landcover.tif", package = "topmodelR"))
+freq(lc)
+
+# Group CORINE classes: 1 peat bog, 2 moorland, 3 pasture
+rcl <- cbind(from = c(412, 321, 322, 231, 131),
+             to   = c(  1,   2,   2,   3,   3))
+lu <- classify(lc, rcl)
+plot(lu, col = c("sienna", "plum", "yellowgreen"),
+     main = "Land use: 1 peat bog, 2 moorland, 3 pasture")
+```
+
+
 ## Rain and flow
 
 `greta` holds hourly rain (mm) and flow (m³/s). The model works in metres

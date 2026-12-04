@@ -61,13 +61,15 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    \code{qs0} \tab Streamflow at the start, used to find \code{Sbar0} \tab m/h \tab classic \cr
    \code{h} \tab Time-area histogram for routing; \code{1} means no routing \tab fractions summing to 1 \tab classic \cr
    \code{S0} \tab Saturated zone deficit at the start, one value or one per HRU \tab m \tab dynamic \cr
+   \code{h} \tab Time-area histogram for routing; \code{1} mean routing is turned off \tab fractions sum to 1 \tab both \cr
+   \code{vr} \tab Channel flow velocity, used by \code{\link[=make_h]{make_h()}} \tab m/h \tab both \cr
 }
 }
 
 \section{The HRU table (unit_tab)}{
 \tabular{lll}{
    Column \tab Meaning \tab Units \cr
-   \code{unit} \tab HRU number: (band - 1) x n_ti + class \tab - \cr
+   \code{unit} \tab HRU number: ((band - 1) x n_ti + (class - 1)) x n_lu + landuse \tab - \cr
    \code{band} \tab Distance band from the river; 1 is nearest \tab - \cr
    \code{class} \tab Topographic index class; 1 is driest \tab - \cr
    \code{index} \tab Mean topographic index \tab ln(m) \cr
@@ -76,6 +78,7 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    \code{cells} \tab Number of cells \tab - \cr
    \code{n_out} \tab Number of cells draining out of the HRU \tab - \cr
    \code{L} \tab Hillslope length water crosses to leave: cells / n_out x cell size \tab m \cr
+   \code{landuse} \tab Land use/cover group; 1 if not land use/cover used \tab - \cr
 }
 }
 
@@ -162,10 +165,10 @@ Deficits count as start minus end; storage as end minus start.
 \section{Functions}{
 
 \itemize{
-\item Terrain: \code{\link[=compute_ti]{compute_ti()}}, \code{\link[=make_classes]{make_classes()}}, \code{\link[=build_hrus]{build_hrus()}},
+\item Terrain: \code{\link[=compute_ti]{compute_ti()}}, \code{\link[=make_classes]{make_classes()}}, \code{\link[=build_hrus]{build_hrus()}},\code{\link[=channel_distance]{channel_distance()}}, \code{\link[=make_h]{make_h()}}
 \item Classic model: \code{\link[=run_topmodel]{run_topmodel()}}, built from \code{\link[=mean_index]{mean_index()}},
 \code{\link[=init_sbar]{init_sbar()}}, \code{\link[=local_deficit]{local_deficit()}}, \code{\link[=baseflow]{baseflow()}} and \code{\link[=route_flow]{route_flow()}}
-\item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and
+\item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and parameters bt land use/cover. with \code{\link[=hru_params]{hru_params()}}
 \item Shared by both: \code{\link[=infil_excess]{infil_excess()}}, \code{\link[=root_zone]{root_zone()}}, \code{\link[=unsat_zone]{unsat_zone()}}
 \item Evaluation: \code{\link[=nse]{nse()}}
 }
