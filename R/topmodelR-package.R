@@ -51,7 +51,7 @@
 #' @section The HRU table (unit_tab):
 #' | Column | Meaning | Units |
 #' |---|---|---|
-#' | `unit` | HRU number: (band - 1) x n_ti + class | - |
+#' | `unit` | HRU number: ((band - 1) x n_ti + (class - 1)) x n_lu + landuse | - |
 #' | `band` | Distance band from the river; 1 is nearest | - |
 #' | `class` | Topographic index class; 1 is driest | - |
 #' | `index` | Mean topographic index | ln(m) |
@@ -60,6 +60,8 @@
 #' | `cells` | Number of cells | - |
 #' | `n_out` | Number of cells draining out of the HRU | - |
 #' | `L` | Hillslope length water crosses to leave: cells / n_out x cell size | m |
+#' | `landuse`| Land use/cover group; 1 if not land use/cover used| - |
+#'
 #'
 #' @section Internal state:
 #' | Name | Meaning | Units | Shape | Measured as |
@@ -131,7 +133,7 @@
 #' * Terrain: [compute_ti()], [make_classes()], [build_hrus()],[channel_distance()], [make_h()]
 #' * Classic model: [run_topmodel()], built from [mean_index()],
 #'   [init_sbar()], [local_deficit()], [baseflow()] and [route_flow()]
-#' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and
+#' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and parameters bt land use/cover. with [hru_params()]
 #' * Shared by both: [infil_excess()], [root_zone()], [unsat_zone()]
 #' * Evaluation: [nse()]
 #'
