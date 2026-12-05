@@ -9,7 +9,7 @@ Whilst [others](https://github.com/ICHydro/topmodel/tree/master/topmodel) have c
 - **To use it in my work:** I work with TOPMODEL, so an easily accessible version in R is useful.
 
 In the package, two version of TOPMODEL are included (either classic or dynamic). Additionally a GLUE workflow is included for calibration and validation 
-alongside side: land cover, some terrain processing functions, unit conversions and evaluation metrics.     
+alongside addtional functions for land cover, terrain processing, unit conversions and evaluation metrics.     
 
 ## Installation:
 ```r
