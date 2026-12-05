@@ -15,7 +15,9 @@ Suggests:
     whitebox
 Config/testthat/edition: 3
 Imports: 
+    ggplot2,
     graphics,
+    parallel,
     stats,
     terra
 Depends: 
