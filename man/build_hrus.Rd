@@ -11,8 +11,8 @@ build_hrus(
   n_band = 6,
   n_ti = 8,
   landuse = NULL,
-  ti_breaks = c("equal", "quantile"),
-  separate_river = FALSE,
+  ti_breaks = c("quantile", "equal"),
+  separate_river = TRUE,
   seed = 1
 )
 }
@@ -33,14 +33,11 @@ as river.}
 groups numbered 1, 2, 3, ...}
 
 \item{ti_breaks}{How to split the topographic index into classes:
-\code{"equal"} (equal-width steps over all cells, the default) or
-\code{"quantile"} (equal numbers of hillslope cells in each class, which
-gives more resolution where most of the catchment lies).}
+\code{"quantile"} (equal numbers of hillslope cells in each class) or
+\code{"equal"}(equal-width steps over all cells) .}
 
-\item{separate_river}{If \code{TRUE}, river cells are left out of the HRUs, so
-index classes and HRUs describe hillslopes only. HRU areas are still
-shares of the whole catchment, so they add up to less than 1; rain on
-the river goes straight to the outlet in \code{\link[=run_dynamic]{run_dynamic()}}.}
+\item{separate_river}{If \code{TRUE} (default), river cells are left out of the HRUs, so
+index classes and HRUs describe hillslopes only.}
 
 \item{seed}{Random seed used while building. Flow directions break ties
 between equally steep neighbours at random, so a fixed seed makes the
