@@ -25,6 +25,8 @@
 #' @param k0 Surface infiltration capacity (m/h). Default `Inf`, meaning
 #'   no infiltration excess.
 #' @param h Time-area histogram for channel routing, Default `1`, meaning no routing.
+#' @param keep_hru If `TRUE`, also keep every HRU's states at every time
+#'   step. Get them with [hru_states()]. Off by default to save memory.
 #' @return A data frame with one row per time step, all area-weighted
 #'   over the catchment:
 #'   \describe{
@@ -40,7 +42,8 @@
 #'   }
 #' @export
 run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
-                        S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf, h = 1) {
+                        S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf, h = 1,
+                        keep_hru = FALSE) {
 
   n_steps <- length(rain)
   n_u     <- nrow(unit_tab)
@@ -67,6 +70,12 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   srz <- numeric(n_steps)
   suz <- numeric(n_steps)
   sur <- numeric(n_steps)
+
+  if(keep_hru){
+    S_hru <- matrix(NA_real_, n_steps, n_u)
+    Srz_hru <- matrix(NA_real_, n_steps, n_u)
+    Suz_hru <- matrix(NA_real_, n_steps, n_u)
+  }
 
   ord <- unit_order(W_units)
 
@@ -107,10 +116,19 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
     s[t]   <- sum(S * area)
     srz[t] <- sum(Srz * area)
     suz[t] <- sum(Suz * area)
+
+    if (keep_hru) {
+      S_hru[t, ]   <- S
+      Srz_hru[t, ] <- Srz
+      Suz_hru[t, ] <- Suz
+    }
   }
   q <- route_flow(gen = qb + qof, h = h)
 
-  data.frame(qb = qb, qof = qof, qtot = qb + qof,
+  out <- data.frame(qb = qb, qof = qof, qtot = qb + qof,
              ea = ea, s = s, srz = srz, suz = suz,
              sur = sur, q = q)
+
+  if (keep_hru) attr(out, "hru") <- list(S = S_hru, Srz = Srz_hru, Suz = Suz_hru)
+  out
 }
