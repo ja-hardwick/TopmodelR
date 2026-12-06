@@ -4,12 +4,16 @@
 \alias{compute_ti}
 \title{Compute topographic index}
 \usage{
-compute_ti(dem, min_slope = 0.001)
+compute_ti(dem, min_slope = 0.001, seed = 1)
 }
 \arguments{
 \item{dem}{a 'SpatRaster' digital elevation model with puts filled and NA outside the catchment, in m}
 
 \item{min_slope}{minimum slope for allowed to avoid dividing by zero on flat cells, default is 0.001}
+
+\item{seed}{Random seed for flow directions, which break ties at random.
+Use the same value as in \code{\link[=build_hrus]{build_hrus()}} so the two agree. The user's
+random state is restored afterwards. \code{NULL} for random tie-breaking.}
 }
 \value{
 A 'SpatRaster' of topographic index values, ln(m)

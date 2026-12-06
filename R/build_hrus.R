@@ -98,8 +98,8 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   unit_tab$class   <- ((unit_tab$unit - 1) %/% n_lu) %% n_ti + 1
   unit_tab$landuse <- (unit_tab$unit - 1) %% n_lu + 1
 
-  tanb <- terra::clamp(tan(terra::terrain(dem, v = "slope", unit = "radians")),
-                       lower = 0.001)
+  tanb <- slope_tanb(dem)
+
   sl <- terra::zonal(tanb, unit, fun = "mean", na.rm = TRUE)
   unit_tab$tanb <- sl[match(unit_tab$unit, sl[, 1]), 2]
 
