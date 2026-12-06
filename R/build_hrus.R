@@ -1,20 +1,37 @@
-#' Build hydrological response units for run_dynamic()
+#' Build hydrological response units (HRUs)
 #'
-#' Splits a catchment into hydrological response units (HRUs) by distance
-#' band from the river and topographic index class, and works out
-#' everything run_dynamic() needs about them.
+#' Splits a catchment into HRUs by distance from the river, topographic
+#' index class and (optionally) land use, and works out how water flows
+#' between them. The result is the input for [run_dynamic()].
 #'
-#' @param dem A filled `SpatRaster` of elevations (m), `NA` outside the catchment.
-#' @param river_cells Number of upslope cells needed to count as river. Default 400.
-#' @param band_width Width of each distance band (m). Default 250.
-#' @param n_band Number of distance bands; the last takes everything beyond. Default 6.
-#' @param n_ti Number of topographic index classes. Default 8.
-#' @param landuse A landuse `SpatRaster` same extent as DEM
-#' @return A list with `unit_tab` (the units table), `W_units` and
-#'   `W_river` (flow sharing), and the rasters `unit`, `river` and `ti`.
+#' @param dem A digital elevation model (`SpatRaster`), ideally breached
+#'   or filled with [breach_dem()].
+#' @param river_cells Number of upslope cells needed for a cell to count
+#'   as river.
+#' @param band_width Width of each distance band from the river (m).
+#' @param n_band Number of distance bands; cells further away go in the last.
+#' @param n_ti Number of topographic index classes.
+#' @param landuse Optional land-use raster on the same grid as `dem`, with
+#'   groups numbered 1, 2, 3, ...
+#' @param ti_breaks How to split the topographic index into classes:
+#'   `"equal"` (equal-width steps over all cells, the default) or
+#'   `"quantile"` (equal numbers of hillslope cells in each class, which
+#'   gives more resolution where most of the catchment lies).
+#'
+#' @return A list:
+#'   * `unit_tab`: one row per HRU, with its index, cells, area share,
+#'     band, class, land use, slope (`tanb`) and effective length (`L`).
+#'   * `W_units`: share of each HRU's outflow going to each other HRU.
+#'   * `W_river`: share of each HRU's outflow going to the river.
+#'   * `unit`: raster of HRU numbers.
+#'   * `river`: raster of river cells.
+#'   * `ti`: raster of the topographic index.
+#'
 #' @export
 build_hrus <- function(dem, river_cells = 400, band_width = 250,
-                        n_band = 6, n_ti = 8, landuse = NULL) {
+                       n_band = 6, n_ti = 8, landuse = NULL,
+                       ti_breaks = c("equal", "quantile")) {
+  ti_breaks <- match.arg(ti_breaks)
   cs <- terra::res(dem)[1]
 
   # River
@@ -22,24 +39,38 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   acc   <- terra::flowAccumulation(fdir)
   river <- acc > river_cells
 
-  # Distance bands and index classes
+  # Distance bands
   dist <- terra::mask(terra::distance(terra::ifel(river, 1, NA)), dem)
   band <- terra::clamp(floor(dist / band_width) + 1, upper = n_band)
 
-  ti     <- compute_ti(dem)
-  ti_min <- terra::global(ti, "min", na.rm = TRUE)[1, 1]
-  ti_max <- terra::global(ti, "max", na.rm = TRUE)[1, 1]
-  cls    <- terra::clamp(floor((ti - ti_min) / ((ti_max - ti_min) / n_ti)) + 1,
-                         upper = n_ti)
-  if(is.null(landuse)){
-    lu <- dem * 0 + 1
+  # Topographic index classes
+  ti <- compute_ti(dem)
+  names(ti) <- "ti"
+
+  if (ti_breaks == "equal") {
+    # Equal-width classes over all cells (original method)
+    ti_min <- terra::global(ti, "min", na.rm = TRUE)[1, 1]
+    ti_max <- terra::global(ti, "max", na.rm = TRUE)[1, 1]
+    cls    <- terra::clamp(floor((ti - ti_min) / ((ti_max - ti_min) / n_ti)) + 1,
+                           upper = n_ti)
+  } else {
+    # Quantile classes: equal numbers of hillslope (non-river) cells in each
+    hill   <- terra::values(terra::mask(ti, river, maskvalues = 1), na.rm = TRUE)
+    breaks <- stats::quantile(hill, probs = seq(0, 1, length.out = n_ti + 1), names = FALSE)
+    cls    <- terra::app(ti, function(v) findInterval(v, breaks, all.inside = TRUE))
+  }
+
+  # Land use
+  if (is.null(landuse)) {
+    lu   <- dem * 0 + 1
     n_lu <- 1
-  }else{
+  } else {
     terra::compareGeom(dem, landuse)
-    lu <- landuse
+    lu   <- landuse
     n_lu <- max(terra::values(landuse), na.rm = TRUE)
   }
 
+  # HRU number: one for each combination of band, class and land use
   unit <- ((band - 1) * n_ti + (cls - 1)) * n_lu + lu
 
   # Units table
@@ -47,10 +78,10 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   names(unit_tab) <- c("unit", "index")
 
   cnt <- terra::freq(unit)
-  unit_tab$cells <- cnt$count[match(unit_tab$unit, cnt$value)]
-  unit_tab$area  <- unit_tab$cells / sum(cnt$count)
-  unit_tab$band  <- (unit_tab$unit - 1) %/% (n_lu * n_ti) + 1
-  unit_tab$class <- ((unit_tab$unit - 1) %/% n_lu) %% n_ti + 1
+  unit_tab$cells   <- cnt$count[match(unit_tab$unit, cnt$value)]
+  unit_tab$area    <- unit_tab$cells / sum(cnt$count)
+  unit_tab$band    <- (unit_tab$unit - 1) %/% (n_lu * n_ti) + 1
+  unit_tab$class   <- ((unit_tab$unit - 1) %/% n_lu) %% n_ti + 1
   unit_tab$landuse <- (unit_tab$unit - 1) %% n_lu + 1
 
   tanb <- terra::clamp(tan(terra::terrain(dem, v = "slope", unit = "radians")),

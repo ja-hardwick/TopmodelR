@@ -2,7 +2,7 @@
 % Please edit documentation in R/build_hrus.R
 \name{build_hrus}
 \alias{build_hrus}
-\title{Build hydrological response units for run_dynamic()}
+\title{Build hydrological response units (HRUs)}
 \usage{
 build_hrus(
   dem,
@@ -10,28 +10,45 @@ build_hrus(
   band_width = 250,
   n_band = 6,
   n_ti = 8,
-  landuse = NULL
+  landuse = NULL,
+  ti_breaks = c("equal", "quantile")
 )
 }
 \arguments{
-\item{dem}{A filled \code{SpatRaster} of elevations (m), \code{NA} outside the catchment.}
+\item{dem}{A digital elevation model (\code{SpatRaster}), ideally breached
+or filled with \code{\link[=breach_dem]{breach_dem()}}.}
 
-\item{river_cells}{Number of upslope cells needed to count as river. Default 400.}
+\item{river_cells}{Number of upslope cells needed for a cell to count
+as river.}
 
-\item{band_width}{Width of each distance band (m). Default 250.}
+\item{band_width}{Width of each distance band from the river (m).}
 
-\item{n_band}{Number of distance bands; the last takes everything beyond. Default 6.}
+\item{n_band}{Number of distance bands; cells further away go in the last.}
 
-\item{n_ti}{Number of topographic index classes. Default 8.}
+\item{n_ti}{Number of topographic index classes.}
 
-\item{landuse}{A landuse \code{SpatRaster} same extent as DEM}
+\item{landuse}{Optional land-use raster on the same grid as \code{dem}, with
+groups numbered 1, 2, 3, ...}
+
+\item{ti_breaks}{How to split the topographic index into classes:
+\code{"equal"} (equal-width steps over all cells, the default) or
+\code{"quantile"} (equal numbers of hillslope cells in each class, which
+gives more resolution where most of the catchment lies).}
 }
 \value{
-A list with \code{unit_tab} (the units table), \code{W_units} and
-\code{W_river} (flow sharing), and the rasters \code{unit}, \code{river} and \code{ti}.
+A list:
+\itemize{
+\item \code{unit_tab}: one row per HRU, with its index, cells, area share,
+band, class, land use, slope (\code{tanb}) and effective length (\code{L}).
+\item \code{W_units}: share of each HRU's outflow going to each other HRU.
+\item \code{W_river}: share of each HRU's outflow going to the river.
+\item \code{unit}: raster of HRU numbers.
+\item \code{river}: raster of river cells.
+\item \code{ti}: raster of the topographic index.
+}
 }
 \description{
-Splits a catchment into hydrological response units (HRUs) by distance
-band from the river and topographic index class, and works out
-everything run_dynamic() needs about them.
+Splits a catchment into HRUs by distance from the river, topographic
+index class and (optionally) land use, and works out how water flows
+between them. The result is the input for \code{\link[=run_dynamic]{run_dynamic()}}.
 }
