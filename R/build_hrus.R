@@ -14,13 +14,10 @@
 #' @param landuse Optional land-use raster on the same grid as `dem`, with
 #'   groups numbered 1, 2, 3, ...
 #' @param ti_breaks How to split the topographic index into classes:
-#'   `"equal"` (equal-width steps over all cells, the default) or
-#'   `"quantile"` (equal numbers of hillslope cells in each class, which
-#'   gives more resolution where most of the catchment lies).
-#' @param separate_river If `TRUE`, river cells are left out of the HRUs, so
-#'   index classes and HRUs describe hillslopes only. HRU areas are still
-#'   shares of the whole catchment, so they add up to less than 1; rain on
-#'   the river goes straight to the outlet in [run_dynamic()].
+#'   `"quantile"` (equal numbers of hillslope cells in each class) or
+#'   `"equal"`(equal-width steps over all cells) .
+#' @param separate_river If `TRUE` (default), river cells are left out of the HRUs, so
+#'   index classes and HRUs describe hillslopes only.
 #' @param seed Random seed used while building. Flow directions break ties
 #'   between equally steep neighbours at random, so a fixed seed makes the
 #'   HRUs repeatable. The user's random state is restored afterwards. Use
@@ -37,7 +34,7 @@
 #' @export
 build_hrus <- function(dem, river_cells = 400, band_width = 250,
                        n_band = 6, n_ti = 8, landuse = NULL,
-                       ti_breaks = c("equal", "quantile"), separate_river = FALSE,
+                       ti_breaks = c("quantile", "equal"), separate_river = TRUE,
                        seed = 1) {
 
   if (!is.null(seed)) withr::local_seed(seed)

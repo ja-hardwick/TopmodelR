@@ -15,8 +15,8 @@ hru_args <- list(river_cells = 20, band_width = 200, n_band = 4, n_ti = 4)
 # 1. Quantile classes (existing test) ------------------------------------
 test_that("build_hrus quantile classes spread cells evenly", {
   dem <- make_valley()
-  ue <- do.call(build_hrus, c(list(dem), hru_args))
-  uq <- do.call(build_hrus, c(list(dem), hru_args, ti_breaks = "quantile"))
+  ue <- do.call(build_hrus, c(list(dem), hru_args, ti_breaks = "equal",    separate_river = FALSE))
+  uq <- do.call(build_hrus, c(list(dem), hru_args, ti_breaks = "quantile", separate_river = FALSE))
 
   # Both cover the catchment, and every HRU's outflow shares add to 1
   for (u in list(ue, uq)) {
@@ -57,7 +57,7 @@ test_that("build_hrus gives identical HRUs every time", {
 # 3. Separate river cells --------------------------------------------------
 test_that("separate_river leaves river cells out of the HRUs", {
   dem <- make_valley()
-  uc <- do.call(build_hrus, c(list(dem), hru_args))                          # river inside HRUs
+  uc <- do.call(build_hrus, c(list(dem), hru_args, separate_river = FALSE))  # river inside HRUs
   us <- do.call(build_hrus, c(list(dem), hru_args, separate_river = TRUE))   # river separate
 
   n_river <- sum(terra::values(us$river) == 1 & !is.na(terra::values(uc$unit)), na.rm = TRUE)
