@@ -18,7 +18,8 @@ run_dynamic(
   td,
   dt,
   k0 = Inf,
-  h = 1
+  h = 1,
+  keep_hru = FALSE
 )
 }
 \arguments{
@@ -54,6 +55,9 @@ per HRU.}
 no infiltration excess.}
 
 \item{h}{Time-area histogram for channel routing, Default \code{1}, meaning no routing.}
+
+\item{keep_hru}{If \code{TRUE}, also keep every HRU's states at every time
+step. Get them with \code{\link[=hru_states]{hru_states()}}. Off by default to save memory.}
 }
 \value{
 A data frame with one row per time step, all area-weighted
