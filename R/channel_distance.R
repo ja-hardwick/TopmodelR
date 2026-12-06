@@ -8,9 +8,15 @@
 #' @param dem A `SpatRaster` of elevations (m)
 #' @param river A `SpatRaster` marking river cells, such as the `river`
 #'   returned by [build_hrus()]
+#' @param seed Random seed for flow directions, which break ties at random.
+#'   Use the same value as in [build_hrus()] so the two agree. The user's
+#'   random state is restored afterwards. `NULL` for random tie-breaking.
 #' @return A `SpatRaster` of distances to the outlet (m)
 #' @export
-channel_distance <- function(dem, river) {
+channel_distance <- function(dem, river, seed = 1) {
+
+  if (!is.null(seed)) withr::local_seed(seed)
+
   fdir <- terra::terrain(dem, v = "flowdir")
   cs   <- terra::res(dem)[1]
   rv   <- terra::values(river)[, 1] %in% c(TRUE, 1)   # river cells as TRUE/FALSE

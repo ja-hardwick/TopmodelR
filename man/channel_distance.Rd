@@ -4,13 +4,17 @@
 \alias{channel_distance}
 \title{Distance along the river to the outlet}
 \usage{
-channel_distance(dem, river)
+channel_distance(dem, river, seed = 1)
 }
 \arguments{
 \item{dem}{A \code{SpatRaster} of elevations (m)}
 
 \item{river}{A \code{SpatRaster} marking river cells, such as the \code{river}
 returned by \code{\link[=build_hrus]{build_hrus()}}}
+
+\item{seed}{Random seed for flow directions, which break ties at random.
+Use the same value as in \code{\link[=build_hrus]{build_hrus()}} so the two agree. The user's
+random state is restored afterwards. \code{NULL} for random tie-breaking.}
 }
 \value{
 A \code{SpatRaster} of distances to the outlet (m)

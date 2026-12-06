@@ -21,7 +21,8 @@ Imports:
     parallel,
     stats,
     terra,
-    tidyterra
+    tidyterra,
+    withr
 Depends: 
     R (>= 3.5)
 LazyData: true

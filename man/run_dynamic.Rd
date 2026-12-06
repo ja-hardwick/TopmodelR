@@ -64,7 +64,9 @@ A data frame with one row per time step, all area-weighted
 over the catchment:
 \describe{
 \item{qb}{Subsurface flow reaching the river (m per time step).}
-\item{qof}{Surface flow reaching the river (m per time step).}
+\item{qof}{Surface flow reaching the river, plus rain falling directly
+on river cells when HRUs do not cover the whole catchment
+(m per time step).}
 \item{qtot}{Total flow reaching the river, \code{qb + qof}.}
 \item{ea}{Actual evapotranspiration (m per time step).}
 \item{s}{Saturated zone deficit, end of step (m).}

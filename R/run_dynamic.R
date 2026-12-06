@@ -31,7 +31,9 @@
 #'   over the catchment:
 #'   \describe{
 #'     \item{qb}{Subsurface flow reaching the river (m per time step).}
-#'     \item{qof}{Surface flow reaching the river (m per time step).}
+#'     \item{qof}{Surface flow reaching the river, plus rain falling directly
+#'       on river cells when HRUs do not cover the whole catchment
+#'       (m per time step).}
 #'     \item{qtot}{Total flow reaching the river, `qb + qof`.}
 #'     \item{ea}{Actual evapotranspiration (m per time step).}
 #'     \item{s}{Saturated zone deficit, end of step (m).}
@@ -48,6 +50,7 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   n_steps <- length(rain)
   n_u     <- nrow(unit_tab)
   area    <- unit_tab$area
+  river_ar <- max(0, 1 - sum(area))
 
   # Working values: one per unit
   S   <- rep(S0,  length.out = n_u)     # saturated zone deficit
@@ -111,7 +114,7 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
     Suz <- uz$Suz
 
     qb[t]  <- q_river
-    qof[t] <- ex_s$q_river
+    qof[t] <- ex_s$q_river + rain[t] * river_ar
     ea[t]  <- sum(rz$Ea * area)
     s[t]   <- sum(S * area)
     srz[t] <- sum(Srz * area)

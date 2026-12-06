@@ -11,7 +11,9 @@ build_hrus(
   n_band = 6,
   n_ti = 8,
   landuse = NULL,
-  ti_breaks = c("equal", "quantile")
+  ti_breaks = c("equal", "quantile"),
+  separate_river = FALSE,
+  seed = 1
 )
 }
 \arguments{
@@ -34,6 +36,16 @@ groups numbered 1, 2, 3, ...}
 \code{"equal"} (equal-width steps over all cells, the default) or
 \code{"quantile"} (equal numbers of hillslope cells in each class, which
 gives more resolution where most of the catchment lies).}
+
+\item{separate_river}{If \code{TRUE}, river cells are left out of the HRUs, so
+index classes and HRUs describe hillslopes only. HRU areas are still
+shares of the whole catchment, so they add up to less than 1; rain on
+the river goes straight to the outlet in \code{\link[=run_dynamic]{run_dynamic()}}.}
+
+\item{seed}{Random seed used while building. Flow directions break ties
+between equally steep neighbours at random, so a fixed seed makes the
+HRUs repeatable. The user's random state is restored afterwards. Use
+\code{NULL} for random tie-breaking.}
 }
 \value{
 A list:

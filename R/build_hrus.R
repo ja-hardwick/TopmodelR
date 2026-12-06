@@ -17,7 +17,14 @@
 #'   `"equal"` (equal-width steps over all cells, the default) or
 #'   `"quantile"` (equal numbers of hillslope cells in each class, which
 #'   gives more resolution where most of the catchment lies).
-#'
+#' @param separate_river If `TRUE`, river cells are left out of the HRUs, so
+#'   index classes and HRUs describe hillslopes only. HRU areas are still
+#'   shares of the whole catchment, so they add up to less than 1; rain on
+#'   the river goes straight to the outlet in [run_dynamic()].
+#' @param seed Random seed used while building. Flow directions break ties
+#'   between equally steep neighbours at random, so a fixed seed makes the
+#'   HRUs repeatable. The user's random state is restored afterwards. Use
+#'   `NULL` for random tie-breaking.
 #' @return A list:
 #'   * `unit_tab`: one row per HRU, with its index, cells, area share,
 #'     band, class, land use, slope (`tanb`) and effective length (`L`).
@@ -30,7 +37,11 @@
 #' @export
 build_hrus <- function(dem, river_cells = 400, band_width = 250,
                        n_band = 6, n_ti = 8, landuse = NULL,
-                       ti_breaks = c("equal", "quantile")) {
+                       ti_breaks = c("equal", "quantile"), separate_river = FALSE,
+                       seed = 1) {
+
+  if (!is.null(seed)) withr::local_seed(seed)
+
   ti_breaks <- match.arg(ti_breaks)
   cs <- terra::res(dem)[1]
 
@@ -73,13 +84,16 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   # HRU number: one for each combination of band, class and land use
   unit <- ((band - 1) * n_ti + (cls - 1)) * n_lu + lu
 
+  n_cells <- sum(terra::freq(unit)$count)               # all cells, before any are removed
+  if (separate_river) unit <- terra::mask(unit, river, maskvalues = 1)   # river cells: no HRU
+
   # Units table
   unit_tab <- terra::zonal(ti, unit, fun = "mean", na.rm = TRUE)
   names(unit_tab) <- c("unit", "index")
 
   cnt <- terra::freq(unit)
   unit_tab$cells   <- cnt$count[match(unit_tab$unit, cnt$value)]
-  unit_tab$area    <- unit_tab$cells / sum(cnt$count)
+  unit_tab$area <- unit_tab$cells / n_cells
   unit_tab$band    <- (unit_tab$unit - 1) %/% (n_lu * n_ti) + 1
   unit_tab$class   <- ((unit_tab$unit - 1) %/% n_lu) %% n_ti + 1
   unit_tab$landuse <- (unit_tab$unit - 1) %% n_lu + 1
