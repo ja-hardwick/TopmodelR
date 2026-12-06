@@ -10,7 +10,8 @@ score_pars(
   obs,
   scores = list(nse = nse),
   window = NULL,
-  cores = 1
+  cores = 1,
+  progress = FALSE
 )
 }
 \arguments{
@@ -29,6 +30,9 @@ Defaults to all of them.}
 
 \item{cores}{Number of cores. Parallel runs are not available on
 Windows, where it always uses 1.}
+
+\item{progress}{If \code{TRUE}, print how many runs are done after each
+batch (one batch is \code{cores} runs).}
 }
 \value{
 \code{pars} with one extra column per score, in the original order.
