@@ -63,6 +63,10 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    \code{S0} \tab Saturated zone deficit at the start, one value or one per HRU \tab m \tab dynamic \cr
    \code{h} \tab Time-area histogram for routing; \code{1} mean routing is turned off \tab fractions sum to 1 \tab both \cr
    \code{vr} \tab Channel flow velocity, used by \code{\link[=make_h]{make_h()}} \tab m/h \tab both \cr
+   \code{profile} \tab Transmissivity profile: exponential, bounded, power or double \tab - \tab dynamic \cr
+   \code{Dmax} \tab Maximum deficit, where lateral flow stops (bounded, power) \tab m \tab dynamic \cr
+   \code{n} \tab Power-law exponent (power) \tab - \tab dynamic \cr
+   \code{m2}, \code{share} \tab Slow-layer decay and fast-layer share (double) \tab m; fraction \tab dynamic \cr
 }
 }
 

@@ -65,6 +65,42 @@
 #'     \item{sur}{Surface water in transit between HRUs, end of step (m).}
 #'     \item{q}{Flow at the outlet, after channel routing (m per time step).}
 #'   }
+#' @section Transmissivity profiles:
+#' `profile` sets how lateral subsurface flow falls as an HRU's saturated
+#' zone dries (deficit D):
+#'
+#' | `profile` | T / T0 | Extra parameters | Suits |
+#' |---|---|---|---|
+#' | `"exponential"` | exp(-D/m) | none | Temperate soils; classic TOPMODEL |
+#' | `"bounded"` | (exp(-D/m) - exp(-Dmax/m)) / (1 - exp(-Dmax/m)) | `Dmax` | Shallow soils over rock, peat |
+#' | `"power"` | (1 - D/Dmax)^n | `Dmax`, `n` | Deep weathered soils; `n = 1` is linear |
+#' | `"double"` | share exp(-D/m) + (1 - share) exp(-D/m2) | `m2`, `share` | A fast shallow layer over a slow deep store |
+#'
+#' Only `"bounded"` and `"power"` let flow stop altogether (at `Dmax`), as
+#' in streams that dry up; with `"exponential"` and `"double"` it only
+#' declines. `"bounded"` approaches zero gradually, `"power"` with small `n`
+#' more sharply. Each setting can be one value or one per HRU, for example
+#' from [lc_values()].
+#'
+#' The exponential and bounded profiles are solved exactly each step; power
+#' and double use implicit sub-steps (`n_sub_lat`). A saturated HRU drains
+#' at its saturated rate, T0 tan(beta) / L, and any further water becomes
+#' return flow.
+#'
+#' Green-Ampt infiltration currently assumes conductivity falls
+#' exponentially with `m`, whatever the profile.
+#'
+#' @references
+#' Ambroise, B., Beven, K. and Freer, J. (1996). Toward a generalization of
+#' the TOPMODEL concepts: topographic indices of hydrological similarity.
+#' Water Resources Research, 32(7), 2135-2145.
+#'
+#' Beven, K. and Freer, J. (2001). A dynamic TOPMODEL. Hydrological
+#' Processes, 15(10), 1993-2011.
+#'
+#' Iorgulescu, I. and Musy, A. (1997). Generalization of TOPMODEL for a
+#' power law transmissivity profile. Hydrological Processes, 11(9),
+#' 1353-1355.
 #' @export
 run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
                         S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf, h = 1,

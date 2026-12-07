@@ -47,6 +47,10 @@
 #' | `S0` | Saturated zone deficit at the start, one value or one per HRU | m | dynamic |
 #' | `h` | Time-area histogram for routing; `1` mean routing is turned off| fractions sum to 1| both
 #' | `vr` | Channel flow velocity, used by [make_h()] | m/h | both |
+#' | `profile` | Transmissivity profile: exponential, bounded, power or double | - | dynamic |
+#' | `Dmax` | Maximum deficit, where lateral flow stops (bounded, power) | m | dynamic |
+#' | `n` | Power-law exponent (power) | - | dynamic |
+#' | `m2`, `share` | Slow-layer decay and fast-layer share (double) | m; fraction | dynamic |
 #'
 #' @section The HRU table (unit_tab):
 #' | Column | Meaning | Units |

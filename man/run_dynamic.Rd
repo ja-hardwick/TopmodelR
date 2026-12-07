@@ -128,3 +128,42 @@ downslope, both underground (solved exactly for the exponential and
 bounded profiles, numerically for the others) and over the surface,
 where it can soak back in. After Beven and Freer (2001).
 }
+\section{Transmissivity profiles}{
+
+\code{profile} sets how lateral subsurface flow falls as an HRU's saturated
+zone dries (deficit D):\tabular{llll}{
+   \code{profile} \tab T / T0 \tab Extra parameters \tab Suits \cr
+   \code{"exponential"} \tab exp(-D/m) \tab none \tab Temperate soils; classic TOPMODEL \cr
+   \code{"bounded"} \tab (exp(-D/m) - exp(-Dmax/m)) / (1 - exp(-Dmax/m)) \tab \code{Dmax} \tab Shallow soils over rock, peat \cr
+   \code{"power"} \tab (1 - D/Dmax)^n \tab \code{Dmax}, \code{n} \tab Deep weathered soils; \code{n = 1} is linear \cr
+   \code{"double"} \tab share exp(-D/m) + (1 - share) exp(-D/m2) \tab \code{m2}, \code{share} \tab A fast shallow layer over a slow deep store \cr
+}
+
+
+Only \code{"bounded"} and \code{"power"} let flow stop altogether (at \code{Dmax}), as
+in streams that dry up; with \code{"exponential"} and \code{"double"} it only
+declines. \code{"bounded"} approaches zero gradually, \code{"power"} with small \code{n}
+more sharply. Each setting can be one value or one per HRU, for example
+from \code{\link[=lc_values]{lc_values()}}.
+
+The exponential and bounded profiles are solved exactly each step; power
+and double use implicit sub-steps (\code{n_sub_lat}). A saturated HRU drains
+at its saturated rate, T0 tan(beta) / L, and any further water becomes
+return flow.
+
+Green-Ampt infiltration currently assumes conductivity falls
+exponentially with \code{m}, whatever the profile.
+}
+
+\references{
+Ambroise, B., Beven, K. and Freer, J. (1996). Toward a generalization of
+the TOPMODEL concepts: topographic indices of hydrological similarity.
+Water Resources Research, 32(7), 2135-2145.
+
+Beven, K. and Freer, J. (2001). A dynamic TOPMODEL. Hydrological
+Processes, 15(10), 1993-2011.
+
+Iorgulescu, I. and Musy, A. (1997). Generalization of TOPMODEL for a
+power law transmissivity profile. Hydrological Processes, 11(9),
+1353-1355.
+}
