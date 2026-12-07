@@ -37,5 +37,6 @@ time step, and each unit's deficit at the end of it. Drainage follows
 a * exp(-S / m), with a = T0 * tan(beta) / L, and water arriving at a
 steady rate during the step. The equation is solved exactly over the
 step, so the drainage rate falls as the unit empties and a unit can
-never over-drain, however long the step.
+never over-drain, however long the step. Once a unit is saturated it drains at its saturated rate, T0 tan(beta) / L,
+and any further water becomes return flow.
 }

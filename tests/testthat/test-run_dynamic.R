@@ -63,3 +63,100 @@ test_that("run_dynamic keeps per-HRU states on request", {
   expect_error(hru_states(out2), "keep_hru")
   expect_equal(out2$q, out$q)                           # keeping states changes nothing else
 })
+
+# Profiles ------------------------------------------------------------------
+
+# A chain of three HRUs: 1 drains to 2, 2 to 3, 3 to the river
+chain <- list(
+  unit_tab = data.frame(unit = 1:3, area = c(0.2, 0.3, 0.5),
+                        tanb = c(0.2, 0.1, 0.05), L = c(50, 60, 80)),
+  W_units  = matrix(c(0, 1, 0,
+                      0, 0, 1,
+                      0, 0, 0), 3, 3, byrow = TRUE),
+  W_river  = c(0, 0, 1)
+)
+rain_c <- c(rep(0.005, 24), rep(0, 480))    # a wet day, then 20 dry days (m/h)
+
+run_chain <- function(...) {
+  run_dynamic(rain = rain_c, ETp = rep(1e-4, length(rain_c)),
+              unit_tab = chain$unit_tab, W_units = chain$W_units, W_river = chain$W_river,
+              S0 = 0.05, Sr0 = 0, SrMax = 0.05, m = 0.01, lnTe = 0, td = 10, dt = 1, ...)
+}
+
+profiles <- list(exponential = list(),
+                 power       = list(profile = "power", Dmax = 0.1, n = 2),
+                 bounded     = list(profile = "bounded", Dmax = 0.1),
+                 double      = list(profile = "double", m2 = 0.05, share = 0.7))
+
+for (nm in names(profiles)) {
+  test_that(paste("water balance closes with the", nm, "profile"), {
+    out   <- do.call(run_chain, profiles[[nm]])
+    store <- -out$s - out$srz + out$suz + out$sur    # water held (deficits count negative)
+    n     <- nrow(out)
+    rain_in  <- sum(rain_c[-1])
+    lost     <- sum(out$qtot[-1]) + sum(out$ea[-1])
+    expect_equal(rain_in - lost, store[n] - store[1], tolerance = 1e-8)
+  })
+}
+
+test_that("no HRU dries past Dmax", {
+  for (nm in c("power", "bounded")) {
+    out <- do.call(run_chain, c(profiles[[nm]], keep_hru = TRUE))
+    S   <- attr(out, "hru")$S
+    expect_true(all(S <= 0.1 + 1e-9), info = nm)
+  }
+})
+
+test_that("a starting deficit deeper than Dmax is capped", {
+  out <- run_chain(profile = "bounded", Dmax = 0.03, keep_hru = TRUE)
+  expect_true(all(attr(out, "hru")$S <= 0.03 + 1e-9))
+})
+
+test_that("profile settings are checked", {
+  expect_error(run_chain(profile = "power"), "needs `Dmax`")
+  expect_error(run_chain(profile = "double"), "needs `m2`")
+  expect_error(run_chain(profile = "linear"))
+})
+
+# Recessions against exact solutions -----------------------------------------
+
+# One HRU draining straight to the river, starting full, no rain or ET
+one <- list(unit_tab = data.frame(unit = 1, area = 1, tanb = 0.1, L = 50),
+            W_units = matrix(0, 1, 1), W_river = 1)
+hrs <- 1:300
+a   <- exp(0) * 0.1 / 50                        # drainage rate when full (m/h)
+
+recess <- function(...) {
+  run_dynamic(rain = rep(0, length(hrs)), ETp = rep(0, length(hrs)),
+              unit_tab = one$unit_tab, W_units = one$W_units, W_river = one$W_river,
+              S0 = 0, Sr0 = 0, SrMax = 0.05, m = 0.01, lnTe = 0, td = 10, dt = 1, ...)$s
+}
+
+test_that("exponential recession matches the exact solution", {
+  expect_equal(recess(), 0.01 * log(1 + a * hrs / 0.01), tolerance = 1e-10)
+})
+
+test_that("power recession (n = 1) matches the exact solution", {
+  expect_equal(recess(profile = "power", Dmax = 0.1, n = 1),
+               0.1 * (1 - exp(-a * hrs / 0.1)), tolerance = 1e-3)
+})
+
+test_that("power recession (n = 2) matches the exact solution", {
+  expect_equal(recess(profile = "power", Dmax = 0.1, n = 2),
+               0.1 * (1 - 1 / (1 + a * hrs / 0.1)), tolerance = 1e-3)
+})
+
+test_that("bounded recession matches the exact solution", {
+  cc <- exp(-0.03 / 0.01); b <- 1 - cc
+  exact <- 0.01 * log(1 / cc + (1 - 1 / cc) * exp(-a * cc / (b * 0.01) * hrs))
+  expect_equal(recess(profile = "bounded", Dmax = 0.03), exact, tolerance = 1e-10)
+})
+
+test_that("bounded and power recessions approach Dmax and never refill", {
+  S_b <- recess(profile = "bounded", Dmax = 0.03)
+  S_p <- recess(profile = "power", Dmax = 0.03, n = 1)
+  expect_lt(0.03 - tail(S_p, 1), 1e-4)        # power: within 0.1 mm of Dmax
+  expect_true(all(S_b < 0.03))                # bounded: approaches, never passes
+  expect_true(all(diff(S_b) >= 0))            # neither refills without rain
+  expect_true(all(diff(S_p) >= 0))
+})
