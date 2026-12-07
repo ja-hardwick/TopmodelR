@@ -40,8 +40,9 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
                        n_band = 6, n_ti = 8, landcover = NULL,
                        ti_breaks = c("quantile", "equal"), separate_river = TRUE,
                        seed = 1, landcover_names = NULL) {
+  check_dem_crs(dem)
 
-    if (!is.null(seed)) withr::local_seed(seed)
+  if (!is.null(seed)) withr::local_seed(seed)
 
   ti_breaks <- match.arg(ti_breaks)
   cs <- terra::res(dem)[1]
