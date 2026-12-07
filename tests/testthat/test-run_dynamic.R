@@ -117,3 +117,46 @@ test_that("profile settings are checked", {
   expect_error(run_chain(profile = "double"), "needs `m2`")
   expect_error(run_chain(profile = "linear"))
 })
+
+# Recessions against exact solutions -----------------------------------------
+
+# One HRU draining straight to the river, starting full, no rain or ET
+one <- list(unit_tab = data.frame(unit = 1, area = 1, tanb = 0.1, L = 50),
+            W_units = matrix(0, 1, 1), W_river = 1)
+hrs <- 1:300
+a   <- exp(0) * 0.1 / 50                        # drainage rate when full (m/h)
+
+recess <- function(...) {
+  run_dynamic(rain = rep(0, length(hrs)), ETp = rep(0, length(hrs)),
+              unit_tab = one$unit_tab, W_units = one$W_units, W_river = one$W_river,
+              S0 = 0, Sr0 = 0, SrMax = 0.05, m = 0.01, lnTe = 0, td = 10, dt = 1, ...)$s
+}
+
+test_that("exponential recession matches the exact solution", {
+  expect_equal(recess(), 0.01 * log(1 + a * hrs / 0.01), tolerance = 1e-10)
+})
+
+test_that("power recession (n = 1) matches the exact solution", {
+  expect_equal(recess(profile = "power", Dmax = 0.1, n = 1),
+               0.1 * (1 - exp(-a * hrs / 0.1)), tolerance = 1e-3)
+})
+
+test_that("power recession (n = 2) matches the exact solution", {
+  expect_equal(recess(profile = "power", Dmax = 0.1, n = 2),
+               0.1 * (1 - 1 / (1 + a * hrs / 0.1)), tolerance = 1e-3)
+})
+
+test_that("bounded recession matches the exact solution", {
+  cc <- exp(-0.03 / 0.01); b <- 1 - cc
+  exact <- 0.01 * log(1 / cc + (1 - 1 / cc) * exp(-a * cc / (b * 0.01) * hrs))
+  expect_equal(recess(profile = "bounded", Dmax = 0.03), exact, tolerance = 1e-10)
+})
+
+test_that("bounded and power recessions approach Dmax and never refill", {
+  S_b <- recess(profile = "bounded", Dmax = 0.03)
+  S_p <- recess(profile = "power", Dmax = 0.03, n = 1)
+  expect_lt(0.03 - tail(S_p, 1), 1e-4)        # power: within 0.1 mm of Dmax
+  expect_true(all(S_b < 0.03))                # bounded: approaches, never passes
+  expect_true(all(diff(S_b) >= 0))            # neither refills without rain
+  expect_true(all(diff(S_p) >= 0))
+})
