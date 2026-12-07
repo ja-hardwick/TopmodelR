@@ -51,7 +51,7 @@
 #' @section The HRU table (unit_tab):
 #' | Column | Meaning | Units |
 #' |---|---|---|
-#' | `unit` | HRU number: ((band - 1) x n_ti + (class - 1)) x n_lu + landcover | - |
+#' | `unit` | HRU number: ((band - 1) x n_ti + (class - 1)) x n_lc + landcover | - |
 #' | `band` | Distance band from the river; 1 is nearest | - |
 #' | `class` | Topographic index class; 1 is driest | - |
 #' | `index` | Mean topographic index | ln(m) |
@@ -134,7 +134,7 @@
 #' * Unit conversion: [to_cumecs()]
 #' * Classic model: [run_topmodel()], built from [mean_index()],
 #'   [init_sbar()], [local_deficit()], [baseflow()] and [route_flow()]
-#' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and parameters by land use/cover with [lc_values()], [expand_pars()] and extract HRU values with [hru_states()]
+#' * Dynamic model: [run_dynamic()], built from [lateral_kw()] and parameters by land cover with [lc_values()], [expand_pars()] and extract HRU values with [hru_states()]
 #' * Shared by both: [infil_excess()], [root_zone()], [unsat_zone()]
 #' * Evaluation: [nse()], [kge()], [sample_pars()], [expand_pars()], [score_pars()],[plot_dot_plot()], [glue_run()], [glue_bounds()], [plot_glue()] and [glue_eval()]
 #' * Plotting outputs: [hru_raster()], [map_hru()], [animate_hru()] and [plot_storage()]
@@ -156,3 +156,10 @@
 #' modelling using digital terrain models. Hydrological Processes, 5(1),
 #' 59-79.
 "_PACKAGE"
+
+
+## usethis namespace: start
+#' @useDynLib topmodelR, .registration = TRUE
+#' @importFrom Rcpp sourceCpp
+## usethis namespace: end
+NULL

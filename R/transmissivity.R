@@ -52,21 +52,7 @@ tr_fd <- function(D, profile, m, n, Dmax, m2, share) {
   }
 }
 
-#' Lateral subsurface flow for one time step, any transmissivity profile
-#'
-#' Solves dS/dt = a f(S) - r/dt, with a = T0 tan(beta) / L and f from
-#' `transmissivity()`, using implicit sub-steps. Each sub-step is solved by
-#' Newton's method inside a bracket, falling back to bisection if a Newton
-#' step leaves the bracket. A unit can never over-drain, and for the power
-#' and bounded profiles the deficit can never pass `Dmax`.
-#'
-#' @inheritParams lateral_kw
-#' @param n_sub Number of implicit sub-steps.
-#' @param profile,n,Dmax,m2,share Profile settings, as `transmissivity()`.
-#' @param tol Convergence tolerance on the deficit (m).
-#' @return A list with `S` (deficit at the end of the step, m) and `qout`
-#'   (lateral outflow, m per time step), one value per unit.
-#' @noRd
+
 #' Lateral subsurface flow for one time step, any transmissivity profile
 #'
 #' Solves dS/dt = a f(S) - r/dt, with a = T0 tan(beta) / L and f from

@@ -78,3 +78,11 @@ test_that("a very deep Dmax gives the exponential result", {
   b <- lateral_kw(S = 0.03, r = 0.002, tanb = 0.1, L = 50, lnTe = 1, m = 0.02, dt = 1)
   expect_equal(a, b)
 })
+
+test_that("a saturated unit drains at the saturated rate, no faster", {
+  # S = 0 with heavy inflow: full from the start, so outflow = a * dt
+  a   <- exp(1) * 0.1 / 50
+  out <- lateral_kw(S = 0, r = 0.05, tanb = 0.1, L = 50, lnTe = 1, m = 0.02, dt = 1)
+  expect_equal(out$qout, a * 1)
+  expect_lt(out$S, 0)                     # the rest is return flow
+})

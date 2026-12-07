@@ -24,7 +24,13 @@ run_dynamic(
   psi = 0.1,
   dtheta = 0.3,
   ga_reset = 6,
-  n_sub = 20
+  n_sub = 20,
+  profile = c("exponential", "power", "bounded", "double"),
+  n = 2,
+  Dmax = NULL,
+  m2 = NULL,
+  share = 0.5,
+  n_sub_lat = 20
 )
 }
 \arguments{
@@ -48,7 +54,9 @@ per HRU.}
 
 \item{SrMax}{Root zone capacity, its largest possible deficit (m).}
 
-\item{m}{Transmissivity decay parameter (m).}
+\item{m}{Transmissivity decay parameter (m): the exponential profile, the
+bounded profile, and the fast layer of the double profile. Also sets how
+fast conductivity falls with depth in Green-Ampt infiltration.}
 
 \item{lnTe}{Log of saturated soil transmissivity, ln(m^2/h).}
 
@@ -59,20 +67,41 @@ per HRU.}
 \item{k0}{Surface infiltration capacity (m/h). Default \code{Inf}, meaning
 no infiltration excess.}
 
-\item{h}{Time-area histogram for channel routing, Default \code{1}, meaning no routing.}
+\item{h}{Time-area histogram for channel routing. Default \code{1}, meaning
+no routing.}
 
 \item{keep_hru}{If \code{TRUE}, also keep every HRU's states at every time
 step. Get them with \code{\link[=hru_states]{hru_states()}}. Off by default to save memory.}
 
-\item{infiltration}{How infiltration is calculated can use either \code{constant} or \code{green_ampt}}
+\item{infiltration}{How infiltration is calculated: \code{"constant"} (a
+fixed capacity \code{k0}) or \code{"green_ampt"}.}
 
-\item{psi}{Wetting front suction (m)}
+\item{psi}{Wetting front suction (m) (\code{"green_ampt"}).}
 
-\item{dtheta}{Moisture deficit across the wetting front}
+\item{dtheta}{Moisture deficit across the wetting front (\code{"green_ampt"}).}
 
-\item{ga_reset}{Hours without rain after which a new infiltration event starts, default \code{6} hours to match orginal TOPMODEL set to \code{1} hour}
+\item{ga_reset}{Hours without rain after which a new infiltration event
+starts. Default \code{6}; original TOPMODEL effectively uses \code{1}.}
 
-\item{n_sub}{Sub-steps per time step for the Green-Ampt calculation}
+\item{n_sub}{Sub-steps per time step for the Green-Ampt calculation.}
+
+\item{profile}{Transmissivity profile: how lateral flow falls as the soil
+dries. \code{"exponential"} (the default, classic TOPMODEL), \code{"power"}
+(T0 (1 - D/Dmax)^n, deep tropical soils), \code{"bounded"} (exponential
+reaching zero at \code{Dmax}: shallow soils, peat, streams that stop flowing)
+or \code{"double"} (a fast layer with decay \code{m} over a slow layer with \code{m2}).}
+
+\item{n}{Power-law exponent (\code{profile = "power"}).}
+
+\item{Dmax}{Maximum deficit (m), where lateral flow stops (\code{"power"},
+\code{"bounded"}). One value, or one per HRU.}
+
+\item{m2}{Decay parameter of the slow layer (m) (\code{"double"}).}
+
+\item{share}{Share of transmissivity in the fast layer, 0-1 (\code{"double"}).}
+
+\item{n_sub_lat}{Implicit sub-steps for lateral flow with the \code{"power"}
+and \code{"double"} profiles.}
 }
 \value{
 A data frame with one row per time step, all area-weighted
@@ -95,6 +124,7 @@ on river cells when HRUs do not cover the whole catchment
 Simulates catchment streamflow with the catchment split into
 hydrological response units (HRUs). Each HRU has its own root zone,
 unsaturated zone and saturated zone. Water flows between HRUs
-downslope, both underground (solved exactly each step) and over the
-surface, where it can soak back in. After Beven and Freer (2001).
+downslope, both underground (solved exactly for the exponential and
+bounded profiles, numerically for the others) and over the surface,
+where it can soak back in. After Beven and Freer (2001).
 }

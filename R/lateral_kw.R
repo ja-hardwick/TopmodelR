@@ -5,7 +5,8 @@
 #' a * exp(-S / m), with a = T0 * tan(beta) / L, and water arriving at a
 #' steady rate during the step. The equation is solved exactly over the
 #' step, so the drainage rate falls as the unit empties and a unit can
-#' never over-drain, however long the step.
+#' never over-drain, however long the step. Once a unit is saturated it drains at its saturated rate, T0 tan(beta) / L,
+#' and any further water becomes return flow.
 #'
 #' @param S Saturated zone deficit of each unit at the start of the step (m).
 #' @param r Water arriving at each unit during the step: recharge plus
@@ -35,7 +36,23 @@ lateral_kw <- function(S, r, tanb, L, lnTe, m, dt) {
                u0 * exp(-x) + a * (-expm1(-x)) / rate,
                u0 + a * dt / m)
 
-  S1   <- m * log(u1)                   # deficit at the end of the step
+  S1 <- m * log(u1)                     # deficit at the end of the step
+
+  # Capped at saturation: once a unit fills (S = 0) it drains at the
+  # saturated rate a, and the rest of what arrives builds up as a negative
+  # deficit, which becomes return flow. Fill time from u(t*) = 1.
+  wet <- S1 < 0
+  if (any(wet)) {
+    nw    <- length(S1)
+    aw    <- rep_len(a, nw)[wet]
+    rw    <- rep_len(rate, nw)[wet]
+    uw    <- rep_len(u0, nw)[wet]
+    mw    <- rep_len(m, nw)[wet]
+    A     <- aw / rw
+    tstar <- -(mw / rw) * log((1 - A) / (uw - A))
+    S1[wet] <- -(rw - aw) * (dt - tstar)
+  }
+
   qout <- S1 - S + r                    # what drained: change in deficit plus what arrived
   list(S = S1, qout = qout)
 }
