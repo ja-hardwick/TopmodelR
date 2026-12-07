@@ -19,7 +19,12 @@ run_dynamic(
   dt,
   k0 = Inf,
   h = 1,
-  keep_hru = FALSE
+  keep_hru = FALSE,
+  infiltration = c("constant", "green_ampt"),
+  psi = 0.1,
+  dtheta = 0.3,
+  ga_reset = 6,
+  n_sub = 20
 )
 }
 \arguments{
@@ -58,6 +63,16 @@ no infiltration excess.}
 
 \item{keep_hru}{If \code{TRUE}, also keep every HRU's states at every time
 step. Get them with \code{\link[=hru_states]{hru_states()}}. Off by default to save memory.}
+
+\item{infiltration}{How infiltration is calculated can use either \code{constant} or \code{green_ampt}}
+
+\item{psi}{Wetting front suction (m)}
+
+\item{dtheta}{Moisture deficit across the wetting front}
+
+\item{ga_reset}{Hours without rain after which a new infiltration event starts, default \code{6} hours to match orginal TOPMODEL set to \code{1} hour}
+
+\item{n_sub}{Sub-steps per time step for the Green-Ampt calculation}
 }
 \value{
 A data frame with one row per time step, all area-weighted
