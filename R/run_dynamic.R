@@ -54,12 +54,12 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
 
   # Working values: one per unit
   S   <- rep(S0,  length.out = n_u)     # saturated zone deficit
-  Srz <- rep(Sr0, length.out = n_u)     # root zone deficit
   Suz <- rep(0,   n_u)                  # unsaturated zone storage
   surf_in <- rep(0, n_u)
 
   # Parameters: a value for either all HRUs or one per HRU
   SrMax <- rep(SrMax, length.out = n_u)
+  Srz <- pmin(rep(Sr0, length.out = n_u), SrMax)
   m     <- rep(m, length.out = n_u)
   lnTe  <- rep(lnTe, length.out = n_u)
   td    <- rep(td, length.out = n_u)
