@@ -4,7 +4,7 @@
 \alias{get_openmeteo}
 \title{Download historical daily weather variables from Open-Meteo}
 \usage{
-get_openmeteo(lat, lon, start, end, model = "era5")
+get_openmeteo(lat, lon, start, end, model = "era5", timezone = "GMT")
 }
 \arguments{
 \item{lat, lon}{Latitude and longitude (decimal degrees).}
@@ -13,6 +13,12 @@ get_openmeteo(lat, lon, start, end, model = "era5")
 
 \item{model}{Open-Meteo weather model, \code{"era5"} by default; \code{NULL} for
 Open-Meteo's "best match".}
+
+\item{timezone}{Time zone that defines each day, e.g. \code{"Europe/London"}
+or \code{"Australia/Brisbane"}. \code{"auto"} uses the local zone at \code{lat}, \code{lon}.
+The default \code{"GMT"} is fine for the UK and western Europe in winter; use
+\code{"auto"} elsewhere, or days will run from midnight GMT rather than local
+midnight.}
 }
 \value{
 A data frame, one row per day:
@@ -23,6 +29,7 @@ A data frame, one row per day:
 \code{\link[=calculate_etp]{calculate_etp()}}.
 \item \code{et0}: Open-Meteo's FAO-56 reference evapotranspiration (mm per day),
 useful for checking.
+\item The time zone Open-Meteo used is stored in \code{attr(x, "timezone")}.
 }
 }
 \description{

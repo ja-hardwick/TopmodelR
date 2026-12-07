@@ -73,5 +73,5 @@ calculate_etp <- function(method = c("oudin", "penman_monteith"),
   }
 
   # To metres: per day, or spread over the model's time steps
-  if (is.null(time)) daily / 1000 else spread_daily(daily, date, time)
+  if (is.null(time)) daily / 1000 else spread_daily(daily, date, time, lat = lat)
 }

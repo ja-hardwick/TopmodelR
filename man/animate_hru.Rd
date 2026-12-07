@@ -13,6 +13,7 @@ animate_hru(
   fill = "Value",
   palette = "Blues",
   direction = -1,
+  axes = c("data", "degrees"),
   delay = 0.2,
   width = 600,
   height = 600
@@ -38,6 +39,9 @@ matrix with one row per map and one column per HRU (e.g. rows of
 \item{direction}{\code{-1} (the default) gives the darkest colour to the
 lowest values, so for deficits wet areas are dark blue. Use \code{1} for
 stores where high values are wet, such as \code{Suz}.}
+
+\item{axes}{Coordinates on the axes: \code{"data"} (default) uses input raster own coordinate system or
+\code{"degrees"} plots using latitude and longitude}
 
 \item{delay}{Seconds between frames.}
 

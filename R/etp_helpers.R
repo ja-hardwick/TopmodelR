@@ -92,28 +92,53 @@ etp_pm_day <- function(tmax, tmin, wind, doy, lat, elev,
   pmax(0, et0)
 }
 
+#' Day length
+#'
+#' Sunrise and sunset in solar time (noon = 12), from the day of the year
+#' and latitude. FAO-56 equations 24, 25 and 34 (Allen et al., 1998).
+#'
+#' @param date Dates.
+#' @param lat Latitude (decimal degrees, negative in the southern hemisphere).
+#' @return A data frame with `sunrise`, `sunset` (solar hours) and `hours`
+#'   (day length).
+#' @noRd
+day_length <- function(date, lat) {
+  J   <- as.numeric(format(date, "%j"))
+  phi <- lat * pi / 180
+  dec <- 0.409 * sin(2 * pi * J / 365 - 1.39)
+  ws  <- acos(pmin(1, pmax(-1, -tan(phi) * tan(dec))))   # clamp: polar day / night
+  N   <- 24 * ws / pi
+  data.frame(sunrise = 12 - N / 2, sunset = 12 + N / 2, hours = N)
+}
+
 #' Spread daily ETp over the model's time steps
 #'
 #' Shares each day's total between that day's time steps with a sine curve
-#' (zero from 18:00 to 06:00, peaking at midday), so the steps of each day
-#' add up to exactly the daily total. Days with a single time step (daily
-#' models) get the whole total.
+#' that is zero before sunrise and after sunset and peaks at solar noon, so
+#' the steps of each day add up to exactly the daily total. Day length comes
+#' from the date and latitude, so it changes with the season. On days with
+#' no daylight (polar night) the total is spread evenly. Days with a single
+#' time step (daily models) get the whole total.
 #'
 #' @param daily_mm Daily ETp (mm per day), one value per `date`.
 #' @param date Dates of `daily_mm`.
 #' @param time The model's time steps (date-times).
+#' @param lat Latitude (decimal degrees).
 #' @return ETp for each time step (m per time step).
 #' @noRd
-spread_daily <- function(daily_mm, date, time) {
-  day <- as.Date(format(time, "%Y-%m-%d"))              # each step's date, in its own time zone
-  idx <- match(day, as.Date(date))
-  if (anyNA(idx)) stop("some time steps fall on days with no weather data")
+spread_daily <- function(daily_mm, date, time, lat) {
+  dt  <- as.numeric(difftime(time[2], time[1], units = "hours"))
+  hr  <- as.numeric(format(time, "%H")) + as.numeric(format(time, "%M")) / 60 + dt / 2
+  day <- as.Date(format(time, "%Y-%m-%d"))           # each step's date, in its own time zone
+  i   <- match(day, date)
+  if (anyNA(i)) stop("`time` has days that are not in `date`")
 
-  hr <- as.numeric(format(time, "%H")) + as.numeric(format(time, "%M")) / 60
-  w  <- pmax(0, sin(2 * pi * (hr - 6) / 24))            # daylight weight
-  w_day <- tapply(w, day, sum)[as.character(day)]       # total weight of each step's day
-  n_day <- tapply(w, day, length)[as.character(day)]    # number of steps in that day
+  sun <- day_length(date, lat)[i, ]
+  w   <- ifelse(hr > sun$sunrise & hr < sun$sunset,
+                sin(pi * (hr - sun$sunrise) / (sun$sunset - sun$sunrise)), 0)
 
-  share <- ifelse(w_day > 0, w / w_day, 1 / n_day)      # each step's share of its day
-  unname(daily_mm[idx] / 1000 * share)                  # mm/day -> m per step
+  tot <- stats::ave(w, day, FUN = sum)
+  n   <- stats::ave(w, day, FUN = length)
+  w   <- ifelse(tot > 0, w / tot, 1 / n)             # polar night: spread evenly
+  daily_mm[i] * w / 1000                             # mm per day -> m per step
 }
