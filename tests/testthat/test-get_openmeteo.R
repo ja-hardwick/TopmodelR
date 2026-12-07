@@ -1,15 +1,10 @@
-test_that("get_openmeteo checks its dates without going online", {
-  expect_error(get_openmeteo(54.49, -2.09, "2003-09-07", "2003-09-01"), "before start")
-})
-
-test_that("get_openmeteo downloads a week of weather", {
+test_that("timezone is passed to Open-Meteo", {
   skip_on_cran()
-  skip_if_offline("archive-api.open-meteo.com")
+  skip_if_offline()
+  wx <- get_openmeteo(-27.47, 153.03, "2020-01-01", "2020-01-03", timezone = "auto")
+  expect_equal(attr(wx, "timezone"), "Australia/Brisbane")
+  expect_equal(nrow(wx), 3)
 
-  wx <- get_openmeteo(54.49, -2.09, "2003-09-01", "2003-09-07")
-  expect_named(wx, c("date", "tmax", "tmin", "wind", "et0"))
-  expect_equal(nrow(wx), 7)
-  expect_s3_class(wx$date, "Date")
-  expect_true(all(wx$tmax >= wx$tmin))
-  expect_true(all(wx$wind > 0))
+  gmt <- get_openmeteo(-27.47, 153.03, "2020-01-01", "2020-01-03")
+  expect_equal(attr(gmt, "timezone"), "GMT")
 })

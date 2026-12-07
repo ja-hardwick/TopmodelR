@@ -13,6 +13,11 @@
 #' @param start,end First and last dates, e.g. `"2003-09-01"`.
 #' @param model Open-Meteo weather model, `"era5"` by default; `NULL` for
 #'   Open-Meteo's "best match".
+#' @param timezone Time zone that defines each day, e.g. `"Europe/London"`
+#'   or `"Australia/Brisbane"`. `"auto"` uses the local zone at `lat`, `lon`.
+#'   The default `"GMT"` is fine for the UK and western Europe in winter; use
+#'   `"auto"` elsewhere, or days will run from midnight GMT rather than local
+#'   midnight.
 #'
 #' @return A data frame, one row per day:
 #'   * `date`: date.
@@ -21,6 +26,7 @@
 #'     [calculate_etp()].
 #'   * `et0`: Open-Meteo's FAO-56 reference evapotranspiration (mm per day),
 #'     useful for checking.
+#'   * The time zone Open-Meteo used is stored in `attr(x, "timezone")`.
 #'
 #' @examples
 #' \donttest{
@@ -30,7 +36,7 @@
 #' }
 #'
 #' @export
-get_openmeteo <- function(lat, lon, start, end, model = "era5") {
+get_openmeteo <- function(lat, lon, start, end, model = "era5", timezone = "GMT") {
   start <- as.Date(start)
   end   <- as.Date(end)
   if (end < start) stop("end is before start")
@@ -40,7 +46,8 @@ get_openmeteo <- function(lat, lon, start, end, model = "era5") {
     "?latitude=", lat, "&longitude=", lon,
     "&start_date=", format(start), "&end_date=", format(end),
     "&daily=temperature_2m_max,temperature_2m_min,et0_fao_evapotranspiration",
-    "&hourly=wind_speed_10m&wind_speed_unit=ms&timezone=GMT",
+    "&hourly=wind_speed_10m&wind_speed_unit=ms",
+    "&timezone=", utils::URLencode(timezone, reserved = TRUE),
     if (!is.null(model)) paste0("&models=", model)
   )
 
@@ -58,5 +65,7 @@ get_openmeteo <- function(lat, lon, start, end, model = "era5") {
   wind     <- tapply(om$hourly$wind_speed_10m, wind_day, mean)
   wx$wind  <- as.numeric(wind[as.character(wx$date)])
 
-  wx[, c("date", "tmax", "tmin", "wind", "et0")]
+    wx <- wx[, c("date", "tmax", "tmin", "wind", "et0")]
+  attr(wx, "timezone") <- om$timezone
+  wx
 }
