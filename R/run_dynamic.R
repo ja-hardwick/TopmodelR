@@ -27,6 +27,11 @@
 #' @param h Time-area histogram for channel routing, Default `1`, meaning no routing.
 #' @param keep_hru If `TRUE`, also keep every HRU's states at every time
 #'   step. Get them with [hru_states()]. Off by default to save memory.
+#' @param infiltration How infiltration is calculated can use either `constant` or `green_ampt`
+#' @param psi Wetting front suction (m)
+#' @param dtheta Moisture deficit across the wetting front
+#' @param ga_reset Hours without rain after which a new infiltration event starts, default `6` hours to match orginal TOPMODEL set to `1` hour
+#' @param n_sub Sub-steps per time step for the Green-Ampt calculation
 #' @return A data frame with one row per time step, all area-weighted
 #'   over the catchment:
 #'   \describe{
@@ -45,8 +50,10 @@
 #' @export
 run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
                         S0, Sr0, SrMax, m, lnTe, td, dt, k0 = Inf, h = 1,
-                        keep_hru = FALSE) {
+                        keep_hru = FALSE, infiltration = c("constant", "green_ampt"),
+                        psi = 0.1, dtheta = 0.3, ga_reset = 6, n_sub = 20) {
 
+  infiltration <- match.arg(infiltration)
   n_steps <- length(rain)
   n_u     <- nrow(unit_tab)
   area    <- unit_tab$area
@@ -56,6 +63,8 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   S   <- rep(S0,  length.out = n_u)     # saturated zone deficit
   Suz <- rep(0,   n_u)                  # unsaturated zone storage
   surf_in <- rep(0, n_u)
+  F_inf <- rep(0, n_u)
+  dry <- rep(0, n_u)
 
   # Parameters: a value for either all HRUs or one per HRU
   SrMax <- rep(SrMax, length.out = n_u)
@@ -64,6 +73,8 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   lnTe  <- rep(lnTe, length.out = n_u)
   td    <- rep(td, length.out = n_u)
   k0    <- rep(k0, length.out = n_u)
+  psi <- rep(psi, length.out = n_u)
+  dtheta <- rep(dtheta, length.out = n_u)
 
   # One per time step
   qb  <- numeric(n_steps)   # subsurface flow reaching the river
@@ -83,7 +94,16 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   ord <- unit_order(W_units)
 
   for (t in 1:n_steps) {
-    ie <- infil_excess(rain = rain[t] + surf_in, k0 = k0, dt = dt)
+    water <- rain[t] + surf_in
+    if(infiltration == "constant"){
+      ie <- infil_excess(rain = rain[t] + surf_in, k0 = k0, dt = dt)
+    }else{
+      ga <- ga_step(F_inf, water, k0, psi, dtheta, m, dt, n_sub)
+      ie <- list(infil = ga$infil, fex = ga$fex)
+      dry <- ifelse(water > 0, 0, dry + dt)
+      F_inf <- ifelse(dry >= ga_reset, 0, ga$F)
+    }
+
     rz <- root_zone(Srz = Srz, infil = ie$infil, ETp = ETp[t], SrMax = SrMax)
     uz <- unsat_zone(Suz = Suz, drain = rz$drain, S = S, td = td, dt = dt)
 
