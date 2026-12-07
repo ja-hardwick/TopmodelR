@@ -6,3 +6,4 @@
 ^scratch$
 ^[^/]+[.]tif$
 ^data-raw$
+^dev$
