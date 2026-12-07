@@ -1,0 +1,113 @@
+---
+title: "Land cover parameters and scenarios"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Land cover parameters and scenarios}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 3.5)
+```
+
+## Introduction:
+In the dynamic version of TOPMODEL, each Hydrological Response Unit (HRU) can have it's own set of parameters, for instance a larger root zone under bog than pasture. In this vignette, setting parameter values for HRUs and how to build a land cover scenario with `set_hrus()` will be shown using the River Greta, NE England, as an example catchment. 
+
+```{r setup}
+library(topmodelR)
+library(terra)
+```
+
+## HRUs with land cover names:
+Using CORINE land cover raster, the HRUs across the River Greta are grouped into three classes: peat bog, moorland and pasture (notes this is an oversimplification). Giving `build_hrus()` land cover names lets parameters be set by names later (which at least for me make more sense than numerical designations).
+
+```{r hrus}
+dem <- rast(system.file("extdata", "greta_dem_breached.tif", package = "topmodelR"))
+lc <- rast(system.file("extdata", "greta_landcover.tif", package = "topmodelR"))
+lcg <- mask(classify(lc, cbind(from = c(412, 321, 322, 231, 131),
+                               to   = c(1, 2, 2, 3, 3))), dem)
+
+u <- build_hrus(dem, landcover = lcg,
+                landcover_names = c("bog", "moorland", "pasture"))
+
+head(u$unit_tab[, c("unit", "band", "class", "landcover", "landcover_name")])
+table(u$unit_tab$landcover_name)
+```
+
+Each HRU is one combination of distance band (distance from river), topographic index class and land cover. 
+
+```{r map_setup}
+map_hru(u$unit, u$unit_tab, u$unit_tab$landcover, fill = "Land cover",
+        palette = "Set2", direction = 1) +
+  ggplot2::ggtitle("1 bog, 2 moorland, 3 pasture")+
+  ggplot2::coord_sf(datum = sf::st_crs(terra::crs(u$unit)))+
+  ggplot2::theme_bw()
+
+map_hru(u$unit, u$unit_tab, u$unit_tab$band, fill = "Band",
+        palette = "YlOrBr", direction = 1) +
+  ggplot2::ggtitle("Distance bands from the river (250 m)")+
+  ggplot2::theme_bw()
+```
+
+## Parameters by land cover class:
+`lc_values()` turns one value per land cover into one value per HRU, that can be passed to `run_dynamic()`. Here is example of increase the root zone capacity (`SrMax`) following tree planting:
+```{r lc-values}
+
+SrMax <- lc_values(u$unit_tab, bog = 0.05, moorland = 0.03, pasture = 0.02)
+
+head(data.frame(u$unit_tab[, c("unit", "landcover_name")], SrMax))
+
+map_hru(u$unit, u$unit_tab, SrMax * 1000, fill = "SrMax (mm)", direction = 1)
+```
+
+Groups can also be given a number, `` lc_values(u$unit_tab, `1` = 0.05, `2` = 0.03, `3` = 0.02) ``, and other groupings with `by`, for example `by = "band"`.
+
+## Scenario example - riparian tree planting:
+`set_hrus()` changes the value for HRUs that meet a given condition, using the columns within the `unit_tab`. Here, riparian tree planting is planned within 250 m of the river channel (i.e. band 1) and on existing pasture, which could raise the infiltration capacity `k0` as root zone capacity increases. 
+```{r scenario}
+k0 <- lc_values(u$unit_tab, bog = 0.005, moorland = 0.01, pasture = 0.01)
+k0_trees <- set_hrus(k0, u$unit_tab,
+                     where = landcover_name == "pasture" & band == 1,
+                     value = 0.05)
+
+planted <- k0_trees != k0
+sum(planted)                          # HRUs planted
+sum(u$unit_tab$area[planted])         # share of the catchment
+
+map_hru(u$unit, u$unit_tab, ifelse(planted, 1, NA), fill = "Planted",
+        palette = "Greens", direction = 1) +
+  ggplot2::ggtitle("Trees on pasture next to the channel")+
+  ggplot2::theme_bw()
+```
+
+The conditions for changing HRU parameter values can use any columns within `unit_tab`. For instance planting the moorland furthest away from the river:
+```{r scenario-2}
+k0_upland <- set_hrus(k0, u$unit_tab,
+                      where = landcover_name == "moorland" & band >= 5,
+                      value = 0.05)
+
+sum(u$unit_tab$area[k0_upland != k0])
+
+planted_upland <- k0_upland != k0
+sum(planted_upland)                              # HRUs planted
+sum(u$unit_tab$area[planted_upland])             # share of the catchment
+
+map_hru(u$unit, u$unit_tab, ifelse(planted_upland, 1, NA), fill = "Planted",
+        palette = "Greens", direction = 1) +
+  ggplot2::ggtitle("Trees on moorland furthest from the channel") +
+  ggplot2::theme_bw()
+```
+
+## Using the parameters:
+The values from `lc_values()` and `set_hrus()` can be passed straight into the `run_dynamic()` alongside single value parameters:
+
+```{r run, eval=FALSE}
+run_dynamic(rain = rain, ETp = ETp, unit_tab = u$unit_tab,
+            W_units = u$W_units, W_river = u$W_river,
+            S0 = 0.03, Sr0 = 0.01, SrMax = SrMax, m = 0.02, lnTe = 3, td = 10, dt = 1,
+            infiltration = "green_ampt", k0 = k0_trees)
+```
+
+Any parameter used in `run_dynamic()` that accepts one value per HRU can be set this way: `SrMax`, `m`, `lnTe`, `td`, `k0`, `S0`, `Sr0`, `psi` and `dtheta`.
+

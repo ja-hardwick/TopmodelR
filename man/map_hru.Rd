@@ -11,7 +11,8 @@ map_hru(
   names = NULL,
   fill = "Value",
   palette = "Blues",
-  direction = -1
+  direction = -1,
+  axes = c("data", "degrees")
 )
 }
 \arguments{
@@ -31,10 +32,13 @@ matrix with one row per map and one column per HRU (e.g. rows of
 
 \item{direction}{\code{-1} (the default) gives the darkest colour to the
 lowest values, so for deficits wet areas are dark blue. Use \code{1} for
-stores where high values are wet, such as \code{Suz}.}
+stores where high values are wet, such as \code{Suz}}
+
+\item{axes}{Coordinates on the axes: \code{"data"} (default) uses input raster own coordinate system or
+\code{"degrees"} plots using latitude and longitude}
 }
 \value{
-A ggplot object, so more layers or scales can be added.
+A ggplot object, so more layers or scales can be added
 }
 \description{
 Draws one value per HRU as a map, or several maps side by side.

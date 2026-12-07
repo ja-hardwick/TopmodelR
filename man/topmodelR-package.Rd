@@ -69,7 +69,7 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
 \section{The HRU table (unit_tab)}{
 \tabular{lll}{
    Column \tab Meaning \tab Units \cr
-   \code{unit} \tab HRU number: ((band - 1) x n_ti + (class - 1)) x n_lu + landuse \tab - \cr
+   \code{unit} \tab HRU number: ((band - 1) x n_ti + (class - 1)) x n_lu + landcover \tab - \cr
    \code{band} \tab Distance band from the river; 1 is nearest \tab - \cr
    \code{class} \tab Topographic index class; 1 is driest \tab - \cr
    \code{index} \tab Mean topographic index \tab ln(m) \cr
@@ -78,7 +78,7 @@ lowercase (\code{sbar}, \code{srz}, \code{suz}) are the records returned.
    \code{cells} \tab Number of cells \tab - \cr
    \code{n_out} \tab Number of cells draining out of the HRU \tab - \cr
    \code{L} \tab Hillslope length water crosses to leave: cells / n_out x cell size \tab m \cr
-   \code{landuse} \tab Land use/cover group; 1 if not land use/cover used \tab - \cr
+   \code{landcover} \tab Land cover group; 1 if not land cover used \tab - \cr
 }
 }
 
@@ -169,7 +169,7 @@ Deficits count as start minus end; storage as end minus start.
 \item Unit conversion: \code{\link[=to_cumecs]{to_cumecs()}}
 \item Classic model: \code{\link[=run_topmodel]{run_topmodel()}}, built from \code{\link[=mean_index]{mean_index()}},
 \code{\link[=init_sbar]{init_sbar()}}, \code{\link[=local_deficit]{local_deficit()}}, \code{\link[=baseflow]{baseflow()}} and \code{\link[=route_flow]{route_flow()}}
-\item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and parameters bt land use/cover with \code{\link[=hru_params]{hru_params()}} and extract HRU values with \code{\link[=hru_states]{hru_states()}}
+\item Dynamic model: \code{\link[=run_dynamic]{run_dynamic()}}, built from \code{\link[=lateral_kw]{lateral_kw()}} and parameters by land use/cover with \code{\link[=lc_values]{lc_values()}}, \code{\link[=expand_pars]{expand_pars()}} and extract HRU values with \code{\link[=hru_states]{hru_states()}}
 \item Shared by both: \code{\link[=infil_excess]{infil_excess()}}, \code{\link[=root_zone]{root_zone()}}, \code{\link[=unsat_zone]{unsat_zone()}}
 \item Evaluation: \code{\link[=nse]{nse()}}, \code{\link[=kge]{kge()}}, \code{\link[=sample_pars]{sample_pars()}}, \code{\link[=expand_pars]{expand_pars()}}, \code{\link[=score_pars]{score_pars()}},\code{\link[=plot_dot_plot]{plot_dot_plot()}}, \code{\link[=glue_run]{glue_run()}}, \code{\link[=glue_bounds]{glue_bounds()}}, \code{\link[=plot_glue]{plot_glue()}} and \code{\link[=glue_eval]{glue_eval()}}
 \item Plotting outputs: \code{\link[=hru_raster]{hru_raster()}}, \code{\link[=map_hru]{map_hru()}}, \code{\link[=animate_hru]{animate_hru()}} and \code{\link[=plot_storage]{plot_storage()}}

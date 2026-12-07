@@ -10,12 +10,12 @@
 #' @param by The column of `unit_tab` that defines the groups.
 #' @return A named list with one element per parameter.
 #' @examples
-#' unit_tab <- data.frame(unit = 1:4, landuse = c(1, 2, 2, 1))
+#' unit_tab <- data.frame(unit = 1:4, landcover = c(1, 2, 2, 1))
 #' p <- data.frame(m_1 = 0.004, m_2 = 0.01, lnTe = 4)
 #' expand_pars(p, unit_tab)
 #'
 #' @export
-expand_pars <- function(p, unit_tab, by = "landuse") {
+expand_pars <- function(p, unit_tab, by = "landcover") {
   nm      <- names(p)
   grouped <- grepl("_[0-9]+$", nm)
   out     <- as.list(p[1, !grouped, drop = FALSE])    # single parameters as they are
