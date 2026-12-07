@@ -18,7 +18,7 @@ root_zone <- function(Srz, infil, ETp, SrMax){
   drain <- pmax(0, -Srz)
   Srz <- pmax(0, Srz)
 
-  Ea <- ETp * (1 - Srz/ SrMax)
+  Ea <- ETp * pmax(1 - Srz/ SrMax)
   Srz <- Srz + Ea
 
   list(Srz = Srz, Ea = Ea, drain = drain)
