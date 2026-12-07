@@ -20,6 +20,7 @@ Imports:
     graphics,
     jsonlite,
     parallel,
+    sf,
     stats,
     terra,
     tidyterra,

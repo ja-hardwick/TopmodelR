@@ -4,7 +4,7 @@
 \alias{expand_pars}
 \title{Expand a parameter set to one value per HRU}
 \usage{
-expand_pars(p, unit_tab, by = "landuse")
+expand_pars(p, unit_tab, by = "landcover")
 }
 \arguments{
 \item{p}{A one-row data frame of parameters, e.g. a row from
@@ -24,7 +24,7 @@ it's corresponding HRU's group in \code{unit_tab[[by]]}, giving one value per HR
 parameters are passed through as single values.
 }
 \examples{
-unit_tab <- data.frame(unit = 1:4, landuse = c(1, 2, 2, 1))
+unit_tab <- data.frame(unit = 1:4, landcover = c(1, 2, 2, 1))
 p <- data.frame(m_1 = 0.004, m_2 = 0.01, lnTe = 4)
 expand_pars(p, unit_tab)
 

@@ -10,10 +10,11 @@ build_hrus(
   band_width = 250,
   n_band = 6,
   n_ti = 8,
-  landuse = NULL,
+  landcover = NULL,
   ti_breaks = c("quantile", "equal"),
   separate_river = TRUE,
-  seed = 1
+  seed = 1,
+  landcover_names = NULL
 )
 }
 \arguments{
@@ -29,7 +30,7 @@ as river.}
 
 \item{n_ti}{Number of topographic index classes.}
 
-\item{landuse}{Optional land-use raster on the same grid as \code{dem}, with
+\item{landcover}{Optional land-cover raster on the same grid as \code{dem}, with
 groups numbered 1, 2, 3, ...}
 
 \item{ti_breaks}{How to split the topographic index into classes:
@@ -43,12 +44,17 @@ index classes and HRUs describe hillslopes only.}
 between equally steep neighbours at random, so a fixed seed makes the
 HRUs repeatable. The user's random state is restored afterwards. Use
 \code{NULL} for random tie-breaking.}
+
+\item{landcover_names}{Optional names for the land-use groups, in order
+(e.g. \code{c("bog", "moorland", "pasture")} for groups 1, 2, 3). Added to
+\code{unit_tab} as \code{landcover_name}, so parameters can be given by name with
+\code{\link[=lc_values]{lc_values()}}.}
 }
 \value{
 A list:
 \itemize{
 \item \code{unit_tab}: one row per HRU, with its index, cells, area share,
-band, class, land use, slope (\code{tanb}) and effective length (\code{L}).
+band, class, land cover, slope (\code{tanb}) and effective length (\code{L}).
 \item \code{W_units}: share of each HRU's outflow going to each other HRU.
 \item \code{W_river}: share of each HRU's outflow going to the river.
 \item \code{unit}: raster of HRU numbers.
@@ -58,6 +64,6 @@ band, class, land use, slope (\code{tanb}) and effective length (\code{L}).
 }
 \description{
 Splits a catchment into HRUs by distance from the river, topographic
-index class and (optionally) land use, and works out how water flows
+index class and (optionally) land cover, and works out how water flows
 between them. The result is the input for \code{\link[=run_dynamic]{run_dynamic()}}.
 }

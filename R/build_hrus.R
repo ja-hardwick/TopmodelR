@@ -1,7 +1,7 @@
 #' Build hydrological response units (HRUs)
 #'
 #' Splits a catchment into HRUs by distance from the river, topographic
-#' index class and (optionally) land use, and works out how water flows
+#' index class and (optionally) land cover, and works out how water flows
 #' between them. The result is the input for [run_dynamic()].
 #'
 #' @param dem A digital elevation model (`SpatRaster`), ideally breached
@@ -11,7 +11,7 @@
 #' @param band_width Width of each distance band from the river (m).
 #' @param n_band Number of distance bands; cells further away go in the last.
 #' @param n_ti Number of topographic index classes.
-#' @param landuse Optional land-use raster on the same grid as `dem`, with
+#' @param landcover Optional land-cover raster on the same grid as `dem`, with
 #'   groups numbered 1, 2, 3, ...
 #' @param ti_breaks How to split the topographic index into classes:
 #'   `"quantile"` (equal numbers of hillslope cells in each class) or
@@ -22,9 +22,13 @@
 #'   between equally steep neighbours at random, so a fixed seed makes the
 #'   HRUs repeatable. The user's random state is restored afterwards. Use
 #'   `NULL` for random tie-breaking.
+#' @param landcover_names Optional names for the land-use groups, in order
+#'   (e.g. `c("bog", "moorland", "pasture")` for groups 1, 2, 3). Added to
+#'   `unit_tab` as `landcover_name`, so parameters can be given by name with
+#'   [lc_values()].
 #' @return A list:
 #'   * `unit_tab`: one row per HRU, with its index, cells, area share,
-#'     band, class, land use, slope (`tanb`) and effective length (`L`).
+#'     band, class, land cover, slope (`tanb`) and effective length (`L`).
 #'   * `W_units`: share of each HRU's outflow going to each other HRU.
 #'   * `W_river`: share of each HRU's outflow going to the river.
 #'   * `unit`: raster of HRU numbers.
@@ -33,11 +37,11 @@
 #'
 #' @export
 build_hrus <- function(dem, river_cells = 400, band_width = 250,
-                       n_band = 6, n_ti = 8, landuse = NULL,
+                       n_band = 6, n_ti = 8, landcover = NULL,
                        ti_breaks = c("quantile", "equal"), separate_river = TRUE,
-                       seed = 1) {
+                       seed = 1, landcover_names = NULL) {
 
-  if (!is.null(seed)) withr::local_seed(seed)
+    if (!is.null(seed)) withr::local_seed(seed)
 
   ti_breaks <- match.arg(ti_breaks)
   cs <- terra::res(dem)[1]
@@ -68,17 +72,17 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
     cls    <- terra::app(ti, function(v) findInterval(v, breaks, all.inside = TRUE))
   }
 
-  # Land use
-  if (is.null(landuse)) {
+  # Land cover
+  if (is.null(landcover)) {
     lu   <- dem * 0 + 1
     n_lu <- 1
   } else {
-    terra::compareGeom(dem, landuse)
-    lu   <- landuse
-    n_lu <- max(terra::values(landuse), na.rm = TRUE)
+    terra::compareGeom(dem, landcover)
+    lu   <- landcover
+    n_lu <- max(terra::values(landcover), na.rm = TRUE)
   }
 
-  # HRU number: one for each combination of band, class and land use
+  # HRU number: one for each combination of band, class and land cover
   unit <- ((band - 1) * n_ti + (cls - 1)) * n_lu + lu
 
   n_cells <- sum(terra::freq(unit)$count)               # all cells, before any are removed
@@ -93,9 +97,15 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   unit_tab$area <- unit_tab$cells / n_cells
   unit_tab$band    <- (unit_tab$unit - 1) %/% (n_lu * n_ti) + 1
   unit_tab$class   <- ((unit_tab$unit - 1) %/% n_lu) %% n_ti + 1
-  unit_tab$landuse <- (unit_tab$unit - 1) %% n_lu + 1
+  unit_tab$landcover <- (unit_tab$unit - 1) %% n_lu + 1
 
   tanb <- slope_tanb(dem)
+
+  if (!is.null(landcover_names)) {
+    if (length(landcover_names) != n_lu)
+      stop("landcover_names needs one name per land cover group (", n_lu, ")")
+    unit_tab$landcover_name <- landcover_names[unit_tab$landcover]
+  }
 
   sl <- terra::zonal(tanb, unit, fun = "mean", na.rm = TRUE)
   unit_tab$tanb <- sl[match(unit_tab$unit, sl[, 1]), 2]
