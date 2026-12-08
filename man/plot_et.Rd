@@ -23,7 +23,7 @@ plot_et(
 
 \item{unit_tab}{Optional HRU table from \code{\link[=build_hrus]{build_hrus()}}. If given, \code{ETp} is
 scaled by the HRUs' share of the catchment (river cells do not
-evaporate in the model), so the two lines are directly comparable.}
+evaporate in the model), so the lines are directly comparable.}
 }
 \value{
 A ggplot object.
@@ -33,4 +33,10 @@ Compares the evapotranspiration the air could take up (\code{ETp}, an input)
 with what the model actually evaporates (\code{ea}), which is less when the
 root zone is drying out. Shown as daily totals (\code{type = "daily"}, needs
 \code{time}) or running totals (\code{type = "cumulative"}).
+}
+\details{
+With canopy interception, actual evaporation is split into transpiration
+(\code{ea}) and interception loss (\code{ec}). Their total can exceed \code{ETp} when
+\code{Kc > 1} or a wet-canopy \code{Eo} is used, because a wet canopy evaporates
+faster than the grass reference crop.
 }

@@ -12,6 +12,10 @@
 #' the package:
 #' `terra::rast(system.file("extdata", "greta_dem.tif", package = "topmodelR"))`.
 #'
+#' #' A breached copy (depressions removed with [breach_dem()]), ready for
+#' [build_hrus()], is also included:
+#' `terra::rast(system.file("extdata", "greta_dem_breached.tif", package = "topmodelR"))`.
+#'
 #'#' A matching resampled 50 m land cover raster, clipped to the catchment (86.8 km²), is included within
 #' the package:
 #' `terra::rast(system.file("extdata", "greta_landcover.tif", package = "topmodelR"))`.
@@ -42,4 +46,6 @@
 #'   (COPERNICUS/CORINE/V20/100m) on 04.12.2026. Modified: reprojected to
 #'   the DEM's 50 m grid and clipped to the catchment.
 #'   Prepared by `data-raw/greta.R`.
+#'   Prepared by `data-raw/greta.R`.
 "greta"
+

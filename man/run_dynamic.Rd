@@ -30,7 +30,15 @@ run_dynamic(
   Dmax = NULL,
   m2 = NULL,
   share = 0.5,
-  n_sub_lat = 20
+  n_sub_lat = 20,
+  interception = c("none", "fraction", "store"),
+  int_frac = 0,
+  cover = 1,
+  Scmax = NULL,
+  Cc0 = 0,
+  Kc = 1,
+  Eo = NULL,
+  evaporation = c("constant", "wetness")
 )
 }
 \arguments{
@@ -89,7 +97,8 @@ starts. Default \code{6}; original TOPMODEL effectively uses \code{1}.}
 dries. \code{"exponential"} (the default, classic TOPMODEL), \code{"power"}
 (T0 (1 - D/Dmax)^n, deep tropical soils), \code{"bounded"} (exponential
 reaching zero at \code{Dmax}: shallow soils, peat, streams that stop flowing)
-or \code{"double"} (a fast layer with decay \code{m} over a slow layer with \code{m2}).}
+or \code{"double"} (a fast layer with decay \code{m} over a slow layer with \code{m2}).
+See the "Transmissivity profiles" section.}
 
 \item{n}{Power-law exponent (\code{profile = "power"}).}
 
@@ -102,6 +111,30 @@ or \code{"double"} (a fast layer with decay \code{m} over a slow layer with \cod
 
 \item{n_sub_lat}{Implicit sub-steps for lateral flow with the \code{"power"}
 and \code{"double"} profiles.}
+
+\item{interception}{Canopy interception: \code{"none"} (the default),
+\code{"fraction"} (a fixed share \code{int_frac} of rain is lost, as in
+SD-TOPMODEL) or \code{"store"} (the sparse Rutter model; see \code{\link[=canopy_step]{canopy_step()}}).
+See the "Canopy interception" section.}
+
+\item{int_frac}{Share of rain intercepted (\code{"fraction"}), 0-1.}
+
+\item{cover}{Canopy cover fraction, 0-1 (\code{"store"}).}
+
+\item{Scmax}{Canopy storage capacity per unit ground area (m): S in
+Eliades et al. (2022) (\code{"store"}).}
+
+\item{Cc0}{Canopy storage at the start, per unit canopy area (m).}
+
+\item{Kc}{Wet-canopy evaporation as a multiple of \code{ETp}, used when \code{Eo}
+is not given.}
+
+\item{Eo}{Wet-canopy evaporation (m per time step): one value per step,
+or a matrix with one row per step and one column per HRU. If \code{NULL},
+\code{Kc * ETp} is used.}
+
+\item{evaporation}{Canopy evaporation equation: \code{"constant"} (eq. 13 of
+Eliades et al.) or \code{"wetness"} (eq. 10).}
 }
 \value{
 A data frame with one row per time step, all area-weighted
@@ -112,21 +145,23 @@ over the catchment:
 on river cells when HRUs do not cover the whole catchment
 (m per time step).}
 \item{qtot}{Total flow reaching the river, \code{qb + qof}.}
-\item{ea}{Actual evapotranspiration (m per time step).}
+\item{ea}{Actual evapotranspiration from the root zone (m per time step).}
+\item{ec}{Interception loss (m per time step).}
 \item{s}{Saturated zone deficit, end of step (m).}
 \item{srz}{Root zone deficit, end of step (m).}
 \item{suz}{Unsaturated zone storage, end of step (m).}
 \item{sur}{Surface water in transit between HRUs, end of step (m).}
+\item{sc}{Canopy storage per unit ground area, end of step (m).}
 \item{q}{Flow at the outlet, after channel routing (m per time step).}
 }
 }
 \description{
 Simulates catchment streamflow with the catchment split into
-hydrological response units (HRUs). Each HRU has its own root zone,
-unsaturated zone and saturated zone. Water flows between HRUs
-downslope, both underground (solved exactly for the exponential and
-bounded profiles, numerically for the others) and over the surface,
-where it can soak back in. After Beven and Freer (2001).
+hydrological response units (HRUs). Each HRU has its own canopy (if
+interception is on), root zone, unsaturated zone and saturated zone.
+Water flows between HRUs downslope, both underground (solved exactly for
+the exponential and bounded profiles, numerically for the others) and
+over the surface, where it can soak back in. After Beven and Freer (2001).
 }
 \section{Transmissivity profiles}{
 
@@ -155,6 +190,19 @@ Green-Ampt infiltration currently assumes conductivity falls
 exponentially with \code{m}, whatever the profile.
 }
 
+\section{Canopy interception}{
+
+With \code{interception = "store"}, each HRU has a canopy store following the
+sparse Rutter model as set out by Eliades et al. (2022): rain on gaps
+(share 1 - \code{cover}) falls through; rain on the canopy fills a store of
+capacity \code{Scmax / cover}, overflows, and evaporates at up to \code{Eo}. The
+share of evaporative demand used on wet leaves is taken off the ETp
+passed to the root zone. With \code{"fraction"}, a fixed share of rain is
+removed and the root zone gets the full ETp. Surface water flowing in
+from upslope, and rain falling on river cells, are not intercepted.
+Canopy settings can be one value or one per HRU.
+}
+
 \references{
 Ambroise, B., Beven, K. and Freer, J. (1996). Toward a generalization of
 the TOPMODEL concepts: topographic indices of hydrological similarity.
@@ -162,6 +210,11 @@ Water Resources Research, 32(7), 2135-2145.
 
 Beven, K. and Freer, J. (2001). A dynamic TOPMODEL. Hydrological
 Processes, 15(10), 1993-2011.
+
+Eliades, M., Bruggeman, A., Djuma, H., Christou, A., Rovanias, K. and
+Lubczynski, M. W. (2022). Testing three rainfall interception models and
+different parameterization methods with data from an open Mediterranean
+pine forest. Agricultural and Forest Meteorology, 313, 108755.
 
 Iorgulescu, I. and Musy, A. (1997). Generalization of TOPMODEL for a
 power law transmissivity profile. Hydrological Processes, 11(9),

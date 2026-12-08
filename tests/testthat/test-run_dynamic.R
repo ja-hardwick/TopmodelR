@@ -49,7 +49,7 @@ test_that("run_dynamic keeps per-HRU states on request", {
   out <- do.call(run_dynamic, c(args, keep_hru = TRUE))
   h   <- hru_states(out)
 
-  expect_named(h, c("S", "Srz", "Suz"))
+  expect_named(h, c("S", "Srz", "Suz", "Sc"))
   expect_equal(dim(h$S), c(30, 2))                      # time steps x HRUs
 
   # HRU states add up to the catchment totals
@@ -159,4 +159,70 @@ test_that("bounded and power recessions approach Dmax and never refill", {
   expect_true(all(S_b < 0.03))                # bounded: approaches, never passes
   expect_true(all(diff(S_b) >= 0))            # neither refills without rain
   expect_true(all(diff(S_p) >= 0))
+})
+
+test_that("water_balance() closes with a canopy, and works without one", {
+  out <- run_chain(interception = "store", cover = c(0.3, 0.8, 0), Scmax = 0.0015, Kc = 2)
+  wb  <- water_balance(out, rain_c)
+  expect_gt(wb["interception"], 0)
+  expect_lt(abs(wb["error"]), 1e-10)
+
+  old <- run_chain()[, c("qb", "qof", "qtot", "ea", "s", "srz", "suz", "sur", "q")]
+  expect_lt(abs(water_balance(old, rain_c)["error"]), 1e-10)   # older output, no ec or sc
+})
+
+# Canopy -----------------------------------------------------------------------
+
+test_that("interception = 'none' leaves results unchanged", {
+  a <- run_chain()
+  b <- run_chain(interception = "none", cover = 0.7, Scmax = 0.002)
+  expect_equal(a$q, b$q)
+  expect_true(all(b$ec == 0))
+})
+
+test_that("Scmax = 0 gives the same flow as no interception", {
+  expect_equal(run_chain(interception = "store", Scmax = 0)$q, run_chain()$q)
+})
+
+test_that("water balance closes with each interception option", {
+  opts <- list(fraction = list(interception = "fraction", int_frac = 0.2),
+               store    = list(interception = "store", cover = c(0.3, 0.8, 0),
+                               Scmax = 0.0015, Kc = 2))
+  for (nm in names(opts)) {
+    out   <- do.call(run_chain, opts[[nm]])
+    store <- -out$s - out$srz + out$suz + out$sur + out$sc
+    n     <- nrow(out)
+    lost  <- sum(out$qtot[-1]) + sum(out$ea[-1]) + sum(out$ec[-1])
+    expect_equal(sum(rain_c[-1]) - lost, store[n] - store[1], tolerance = 1e-8, info = nm)
+  }
+})
+
+test_that("fraction removes exactly int_frac of the rain", {
+  out <- run_chain(interception = "fraction", int_frac = 0.25)
+  expect_equal(sum(out$ec), 0.25 * sum(rain_c))
+})
+
+test_that("canopy storage never exceeds Scmax per unit ground area", {
+  out <- run_chain(interception = "store", cover = 0.5, Scmax = 0.001, keep_hru = TRUE)
+  expect_true(all(attr(out, "hru")$Sc <= 0.001 + 1e-12))
+})
+
+test_that("store options are checked", {
+  expect_error(run_chain(interception = "store"), "needs `Scmax`")
+  expect_error(run_chain(interception = "store", Scmax = 0.001, Eo = 1:3), "one value per time step")
+})
+
+test_that("plot_et() shows interception when there is a canopy", {
+  out <- run_chain(interception = "store", cover = 0.7, Scmax = 0.0015, Kc = 2)
+  p   <- plot_et(out, rep(1e-4, nrow(out)), type = "cumulative")
+  expect_s3_class(p, "ggplot")
+  expect_setequal(levels(p$data$what),
+                  c("Potential", "Transpiration", "Interception", "Total actual"))
+})
+
+test_that("plot_water_balance() shows interception when there is a canopy", {
+  out <- run_chain(interception = "store", cover = 0.7, Scmax = 0.0015, Kc = 2)
+  p   <- plot_water_balance(out, rain_c)
+  expect_true("Interception" %in% levels(p$data$part))
+  expect_false("Interception" %in% levels(plot_water_balance(run_chain(), rain_c)$data$part))
 })
