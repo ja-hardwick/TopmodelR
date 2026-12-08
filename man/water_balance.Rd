@@ -18,6 +18,7 @@ A named vector of totals over the run (m):
 \item \code{et}: actual evapotranspiration.
 \item \code{flow}: flow reaching the river, before channel routing (\code{qtot}).
 \item \code{storage}: change in water stored (positive means the catchment got wetter).
+\item \code{interception}: rain evaporated from the canopy (\code{ec}); 0 without interception
 \item \code{error}: \code{rain - et - flow - storage}, which should be about 0.
 }
 }

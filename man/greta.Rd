@@ -31,6 +31,7 @@ information; accessed through Google Earth Engine
 (COPERNICUS/CORINE/V20/100m) on 04.12.2026. Modified: reprojected to
 the DEM's 50 m grid and clipped to the catchment.
 Prepared by \code{data-raw/greta.R}.
+Prepared by \code{data-raw/greta.R}.
 }
 \usage{
 greta
@@ -48,6 +49,10 @@ averaged.
 A matching 50 m DEM, clipped to the catchment (86.8 km²), is included within
 the package:
 \code{terra::rast(system.file("extdata", "greta_dem.tif", package = "topmodelR"))}.
+
+#' A breached copy (depressions removed with \code{\link[=breach_dem]{breach_dem()}}), ready for
+\code{\link[=build_hrus]{build_hrus()}}, is also included:
+\code{terra::rast(system.file("extdata", "greta_dem_breached.tif", package = "topmodelR"))}.
 
 #' A matching resampled 50 m land cover raster, clipped to the catchment (86.8 km²), is included within
 the package:

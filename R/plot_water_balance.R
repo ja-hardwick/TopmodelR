@@ -16,14 +16,22 @@
 #' @export
 plot_water_balance <- function(out, rain, time = NULL, type = c("total", "cumulative")) {
   type <- match.arg(type)
+  ec   <- if (is.null(out$ec)) rep(0, nrow(out)) else out$ec
+  has_canopy <- any(ec > 0)
 
   if (type == "total") {
-    b  <- water_balance(out, rain)[c("rain", "et", "flow", "storage")] * 1000   # mm
-    df <- data.frame(part = factor(c("Rain", "ET", "Flow", "Storage change"),
-                                   levels = c("Rain", "ET", "Flow", "Storage change")),
-                     mm   = unname(b))
+    wb    <- water_balance(out, rain) * 1000                          # mm
+    parts <- c(Rain = "rain", ET = "et", Interception = "interception",
+               Flow = "flow", `Storage change` = "storage")
+    fills <- c("steelblue", "darkseagreen", "skyblue3", "navy", "grey60")
+    if (!has_canopy) {                                                # no canopy: as before
+      fills <- fills[names(parts) != "Interception"]
+      parts <- parts[names(parts) != "Interception"]
+    }
+    df <- data.frame(part = factor(names(parts), levels = names(parts)),
+                     mm   = unname(wb[parts]))
     ggplot2::ggplot(df, ggplot2::aes(x = .data$part, y = .data$mm)) +
-      ggplot2::geom_col(fill = c("steelblue", "darkseagreen", "navy", "grey60")) +
+      ggplot2::geom_col(fill = fills) +
       ggplot2::geom_text(ggplot2::aes(label = round(.data$mm)), vjust = -0.3) +
       ggplot2::labs(x = NULL, y = "mm")
 
@@ -33,8 +41,9 @@ plot_water_balance <- function(out, rain, time = NULL, type = c("total", "cumula
     k <- 2:n                                            # from the end of step 1
     rain_c <- cumsum(rain[k])
     flow_c <- cumsum(out$qtot[k])
-    out_c  <- flow_c + cumsum(out$ea[k])                # ET + flow
-    lev    <- c("Rain", "ET + flow", "Flow")
+    out_c  <- flow_c + cumsum(out$ea[k]) + cumsum(ec[k])   # evaporation (incl. canopy) + flow
+    mid    <- if (has_canopy) "ET + interception + flow" else "ET + flow"
+    lev    <- c("Rain", mid, "Flow")
     long <- data.frame(time  = rep(time[k], 3),
                        what  = factor(rep(lev, each = length(k)), levels = lev),
                        value = c(rain_c, out_c, flow_c) * 1000)
