@@ -14,7 +14,8 @@ build_hrus(
   ti_breaks = c("quantile", "equal"),
   separate_river = TRUE,
   seed = 1,
-  landcover_names = NULL
+  landcover_names = NULL,
+  band_method = c("distance", "strict")
 )
 }
 \arguments{
@@ -49,6 +50,12 @@ HRUs repeatable. The user's random state is restored afterwards. Use
 (e.g. \code{c("bog", "moorland", "pasture")} for groups 1, 2, 3). Added to
 \code{unit_tab} as \code{landcover_name}, so parameters can be given by name with
 \code{\link[=lc_values]{lc_values()}}.}
+
+\item{band_method}{How to make the bands: \code{"distance"} (straight-line
+distance to the river, in steps of \code{band_width}) or \code{"strict"} (flow-step
+bands from the river, grouped into \code{n_band} groups with equal numbers of
+hillslope cells). With \code{"strict"}, cells only drain to their own band or a
+lower one, so no flow is removed between bands; \code{band_width} is ignored.}
 }
 \value{
 A list:

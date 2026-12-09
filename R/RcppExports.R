@@ -5,3 +5,7 @@ lateral_cpp <- function(S, quz, ord, tanb, L, lnTe, m, n, Dmax, m2, share, W, ar
     .Call(`_topmodelR_lateral_cpp`, S, quz, ord, tanb, L, lnTe, m, n, Dmax, m2, share, W, area, dt, profile, n_sub, tol)
 }
 
+surface_cpp <- function(Sl, St, I, ord, W, W_river, area, L, vsf, dt) {
+    .Call(`_topmodelR_surface_cpp`, Sl, St, I, ord, W, W_river, area, L, vsf, dt)
+}
+

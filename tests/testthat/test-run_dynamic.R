@@ -226,3 +226,52 @@ test_that("plot_water_balance() shows interception when there is a canopy", {
   expect_true("Interception" %in% levels(p$data$part))
   expect_false("Interception" %in% levels(plot_water_balance(run_chain(), rain_c)$data$part))
 })
+
+# A tiny hillslope: three HRUs in a chain, the last draining to the river
+mini_hill <- function() {
+  W <- matrix(0, 3, 3, dimnames = list(1:3, 1:3))
+  W[1, 2] <- 1
+  W[2, 3] <- 1
+  list(unit_tab = data.frame(unit = 1:3, area = c(0.3, 0.3, 0.3),
+                             tanb = c(0.2, 0.15, 0.1), L = c(200, 200, 200)),
+       W_units  = W,
+       W_river  = stats::setNames(c(0, 0, 1), 1:3),
+       rain     = c(rep(0, 5), rep(0.01, 10), rep(0, 33)),   # 100 mm storm, m per hour
+       ETp      = rep(1e-4, 48))
+}
+
+mini_args <- function(h) {
+  list(rain = h$rain, ETp = h$ETp, unit_tab = h$unit_tab,
+       W_units = h$W_units, W_river = h$W_river,
+       S0 = 0.005, Sr0 = 0, SrMax = 0.02, m = 0.01, lnTe = 1, td = 1, dt = 1)
+}
+
+test_that("surface = 'store' conserves water", {
+  h   <- mini_hill()
+  out <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 200))
+  wb  <- water_balance(out, rain = h$rain)
+  expect_lt(abs(wb[["error"]]), 1e-12)
+})
+
+test_that("surface = 'store' with vsf = Inf matches 'instant'", {
+  h <- mini_hill()
+  a <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = Inf))
+  b <- do.call(run_dynamic, c(mini_args(h), surface = "instant"))
+  expect_equal(a$q, b$q)
+})
+
+test_that("a slower surface speed delays the flow but keeps the volume", {
+  h    <- mini_hill()
+  fast <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 2000))
+  slow <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 20))
+  expect_gt(which.max(slow$q), which.max(fast$q) - 1)          # peak no earlier
+  expect_lt(max(slow$q), max(fast$q))                          # and lower
+  expect_equal(sum(slow$q) + water_balance(slow, rain = h$rain)[["storage"]],
+               sum(fast$q) + water_balance(fast, rain = h$rain)[["storage"]],
+               tolerance = 0.01)
+})
+
+test_that("surface = 'store' needs vsf", {
+  h <- mini_hill()
+  expect_error(do.call(run_dynamic, c(mini_args(h), surface = "store")), "vsf")
+})

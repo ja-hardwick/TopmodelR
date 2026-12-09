@@ -38,7 +38,9 @@ run_dynamic(
   Cc0 = 0,
   Kc = 1,
   Eo = NULL,
-  evaporation = c("constant", "wetness")
+  evaporation = c("constant", "wetness"),
+  surface = c("hop", "instant", "store"),
+  vsf = NULL
 )
 }
 \arguments{
@@ -135,6 +137,16 @@ or a matrix with one row per step and one column per HRU. If \code{NULL},
 
 \item{evaporation}{Canopy evaporation equation: \code{"constant"} (eq. 13 of
 Eliades et al.) or \code{"wetness"} (eq. 10).}
+
+\item{surface}{How surface water moves between HRUs: \code{"hop"} (one HRU
+downslope per time step, the original scheme; its speed depends on HRU
+size), \code{"instant"} (straight to the river in the same step; for
+diagnosis), or \code{"store"} (surface stores emptying at speed \code{vsf}, so
+travel times don't depend on HRU size).}
+
+\item{vsf}{Surface flow speed (m per hour) for \code{surface = "store"}; one
+value or one per HRU. Typical overland flow is 0.01–0.5 m/s
+(36–1800 m/h). \code{Inf} behaves like \code{"instant"}.}
 }
 \value{
 A data frame with one row per time step, all area-weighted

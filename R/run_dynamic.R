@@ -67,6 +67,14 @@
 #'   `Kc * ETp` is used.
 #' @param evaporation Canopy evaporation equation: `"constant"` (eq. 13 of
 #'   Eliades et al.) or `"wetness"` (eq. 10).
+#' @param surface How surface water moves between HRUs: `"hop"` (one HRU
+#'   downslope per time step, the original scheme; its speed depends on HRU
+#'   size), `"instant"` (straight to the river in the same step; for
+#'   diagnosis), or `"store"` (surface stores emptying at speed `vsf`, so
+#'   travel times don't depend on HRU size).
+#' @param vsf Surface flow speed (m per hour) for `surface = "store"`; one
+#'   value or one per HRU. Typical overland flow is 0.01–0.5 m/s
+#'   (36–1800 m/h). `Inf` behaves like `"instant"`.
 #'
 #' @section Transmissivity profiles:
 #' `profile` sets how lateral subsurface flow falls as an HRU's saturated
@@ -147,18 +155,22 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
                         n = 2, Dmax = NULL, m2 = NULL, share = 0.5, n_sub_lat = 20,
                         interception = c("none", "fraction", "store"),
                         int_frac = 0, cover = 1, Scmax = NULL, Cc0 = 0,
-                        Kc = 1, Eo = NULL, evaporation = c("constant", "wetness")) {
+                        Kc = 1, Eo = NULL, evaporation = c("constant", "wetness"),
+                        surface = c("hop", "instant", "store"), vsf = NULL) {
 
   infiltration <- match.arg(infiltration)
   profile      <- match.arg(profile)
   interception <- match.arg(interception)
   evaporation  <- match.arg(evaporation)
+  surface      <- match.arg(surface)
   if (profile %in% c("power", "bounded") && is.null(Dmax))
     stop("profile = '", profile, "' needs `Dmax`")
   if (profile == "double" && is.null(m2))
     stop("profile = 'double' needs `m2`")
   if (interception == "store" && is.null(Scmax))
     stop("interception = 'store' needs `Scmax`")
+  if (surface == "store" && is.null(vsf))
+    stop("surface = 'store' needs `vsf` (surface flow speed, m per hour)")
   if (!is.null(Eo) && NROW(Eo) != length(rain))
     stop("`Eo` needs one value per time step (or one row per step, one column per HRU)")
   if (infiltration == "green_ampt" && profile != "exponential")
@@ -193,7 +205,9 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   Srz     <- pmin(rep(Sr0, length.out = n_u), SrMax)          # root zone deficit
   Suz     <- rep(0, n_u)                 # unsaturated zone storage
   Cc      <- rep(Cc0, length.out = n_u)  # canopy storage, per unit canopy area
-  surf_in <- rep(0, n_u)                 # surface water arriving from upslope
+  surf_in <- rep(0, n_u)                 # surface water offered to infiltration
+  Sl      <- rep(0, n_u)                 # surface store: water made in the HRU
+  St      <- rep(0, n_u)                 # surface store: water from upslope
   F_inf   <- rep(0, n_u)                 # Green-Ampt cumulative infiltration
   dry     <- rep(0, n_u)                 # hours since water last arrived
 
@@ -205,7 +219,7 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
   s   <- numeric(n_steps)   # area-weighted saturated deficit
   srz <- numeric(n_steps)
   suz <- numeric(n_steps)
-  sur <- numeric(n_steps)
+  sur <- numeric(n_steps)   # surface water in transit
   sc  <- numeric(n_steps)   # canopy storage, per unit ground area
 
   if (keep_hru) {
@@ -217,12 +231,16 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
 
   ord <- unit_order(W_units)
 
-  # Inputs for the C++ lateral flow loop
+  # Inputs for the C++ loops
   ord0      <- as.integer(ord) - 1L                  # C++ counts from 0
   W_mat     <- as.matrix(W_units)                    # plain numeric matrix for C++
   prof_code <- match(profile, c("exponential", "power", "bounded", "double")) - 1L
   Dmax_c    <- if (is.null(Dmax)) rep(Inf, n_u) else Dmax   # unused unless needed
   m2_c      <- if (is.null(m2))   rep(1, n_u)   else m2
+  if (surface == "store") {
+    vsf <- rep(vsf, length.out = n_u)
+    if (any(vsf <= 0)) stop("`vsf` must be positive (use Inf for instant)")
+  }
 
   for (t in 1:n_steps) {
     # Canopy: rain -> throughfall, and ETp left for transpiration
@@ -268,11 +286,33 @@ run_dynamic <- function(rain, ETp, unit_tab, W_units, W_river,
     q_river <- sum(qout * area * W_river)
     rf      <- pmax(0, -S)
     surf    <- ie$fex + uz$excess + rf
-    ex_s    <- exchange(qout = surf, area = area, W_units = W_units, W_river = W_river)
-    surf_in <- ex_s$qin
-    sur[t]  <- sum(surf_in * area)
-    S       <- pmax(0, S)
 
+    if (surface == "store") {
+      # Stored water was offered to infiltration this step (as surf_in); what
+      # came back up to that amount is still stored water, the rest is new
+      held    <- Sl + St
+      back    <- pmin(ie$fex + uz$excess, held)
+      f       <- ifelse(held > 0, back / held, 0)
+      ss      <- surface_cpp(Sl * f, St * f, surf - back, ord0, W_mat, W_river,
+                             area, unit_tab$L, vsf, dt)     # src/surface.cpp
+      Sl      <- ss$Sl
+      St      <- ss$St
+      ex_s    <- list(q_river = ss$q_river)
+      surf_in <- Sl + St                                    # offered to infiltration next step
+      sur[t]  <- sum(surf_in * area)
+    } else if (surface == "instant") {
+      # All surface water reaches the river in this step
+      ex_s    <- list(q_river = sum(surf * area))
+      surf_in <- rep(0, n_u)
+      sur[t]  <- 0
+    } else {
+      # One HRU downslope per step (the original scheme)
+      ex_s    <- exchange(qout = surf, area = area, W_units = W_units, W_river = W_river)
+      surf_in <- ex_s$qin
+      sur[t]  <- sum(surf_in * area)
+    }
+
+    S   <- pmax(0, S)
     Srz <- rz$Srz
     Suz <- uz$Suz
 

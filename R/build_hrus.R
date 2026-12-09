@@ -26,6 +26,11 @@
 #'   (e.g. `c("bog", "moorland", "pasture")` for groups 1, 2, 3). Added to
 #'   `unit_tab` as `landcover_name`, so parameters can be given by name with
 #'   [lc_values()].
+#' @param band_method How to make the bands: `"distance"` (straight-line
+#'   distance to the river, in steps of `band_width`) or `"strict"` (flow-step
+#'   bands from the river, grouped into `n_band` groups with equal numbers of
+#'   hillslope cells). With `"strict"`, cells only drain to their own band or a
+#'   lower one, so no flow is removed between bands; `band_width` is ignored.
 #' @return A list:
 #'   * `unit_tab`: one row per HRU, with its index, cells, area share,
 #'     band, class, land cover, slope (`tanb`) and effective length (`L`).
@@ -39,12 +44,14 @@
 build_hrus <- function(dem, river_cells = 400, band_width = 250,
                        n_band = 6, n_ti = 8, landcover = NULL,
                        ti_breaks = c("quantile", "equal"), separate_river = TRUE,
-                       seed = 1, landcover_names = NULL) {
+                       seed = 1, landcover_names = NULL, band_method = c("distance", "strict")) {
   check_dem_crs(dem)
 
   if (!is.null(seed)) withr::local_seed(seed)
 
   ti_breaks <- match.arg(ti_breaks)
+  band_method <- match.arg(band_method)
+
   cs <- terra::res(dem)[1]
 
   # River
@@ -53,8 +60,24 @@ build_hrus <- function(dem, river_cells = 400, band_width = 250,
   river <- acc > river_cells
 
   # Distance bands
-  dist <- terra::mask(terra::distance(terra::ifel(river, 1, NA)), dem)
-  band <- terra::clamp(floor(dist / band_width) + 1, upper = n_band)
+  # Bands from the river
+  if (band_method == "distance") {
+    # Straight-line distance, in steps of band_width
+    dist <- terra::mask(terra::distance(terra::ifel(river, 1, NA)), dem)
+    band <- terra::clamp(floor(dist / band_width) + 1, upper = n_band)
+  } else {
+    sb <- strict_band(dem, river)
+    if (is.null(n_band)) {
+      # One band per strict-band value: no cell can drain within its own band
+      band <- terra::ifel(sb == 0, 1, sb)          # river cells (0) share band 1
+    } else {
+      # Grouped so each group has equal numbers of hillslope cells
+      hill_b <- terra::values(terra::mask(sb, river, maskvalues = 1), na.rm = TRUE)
+      brk    <- unique(stats::quantile(hill_b, probs = seq(0, 1, length.out = n_band + 1),
+                                       names = FALSE))
+      band   <- terra::app(sb, function(v) findInterval(v, brk, all.inside = TRUE))
+    }
+  }
 
   # Topographic index classes
   ti <- compute_ti(dem)
