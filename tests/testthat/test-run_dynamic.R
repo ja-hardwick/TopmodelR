@@ -227,6 +227,37 @@ test_that("plot_water_balance() shows interception when there is a canopy", {
   expect_false("Interception" %in% levels(plot_water_balance(run_chain(), rain_c)$data$part))
 })
 
+test_that("surface = 'store' conserves water", {
+  h   <- mini_hill()
+  out <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 200))
+  wb  <- water_balance(out, rain = h$rain)
+  expect_lt(abs(wb[["error"]]), 1e-12)
+})
+
+
+test_that("surface = 'store' with vsf = Inf matches 'instant'", {
+  h <- mini_hill()
+  a <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = Inf))
+  b <- do.call(run_dynamic, c(mini_args(h), surface = "instant"))
+  expect_equal(a$q, b$q)
+})
+
+test_that("a slower surface speed delays the flow but keeps the volume", {
+  h    <- mini_hill()
+  fast <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 2000))
+  slow <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 20))
+  expect_gt(which.max(slow$q), which.max(fast$q) - 1)          # peak no earlier
+  expect_lt(max(slow$q), max(fast$q))                          # and lower
+  expect_equal(sum(slow$q) + water_balance(slow, rain = h$rain)[["storage"]],
+               sum(fast$q) + water_balance(fast, rain = h$rain)[["storage"]],
+               tolerance = 0.01)
+})
+
+test_that("surface = 'store' needs vsf", {
+  h <- mini_hill()
+  expect_error(do.call(run_dynamic, c(mini_args(h), surface = "store")), "vsf")
+})
+
 test_that("rain as a matrix of identical columns matches rain as a vector", {
   h <- mini_hill()
   a <- do.call(run_dynamic, mini_args(h))

@@ -73,6 +73,14 @@
 #' @param rain_river Rain on the river cells (m per step), one value per step.
 #'   Default: `rain` (vector), or the area-weighted mean of the HRUs' rain
 #'   (matrix). With snow, use `snow_model()$liquid_river`.
+#' @param surface How surface water moves between HRUs: `"hop"` (one HRU
+#'   downslope per time step, the original scheme; its speed depends on HRU
+#'   size), `"instant"` (straight to the river in the same step; for
+#'   diagnosis), or `"store"` (surface stores emptying at speed `vsf`, so
+#'   travel times don't depend on HRU size).
+#' @param vsf Surface flow speed (m per hour) for `surface = "store"`; one
+#'   value or one per HRU. Typical overland flow is 0.01-0.5 m/s
+#'   (36-1800 m/h). `Inf` behaves like `"instant"`.
 #'
 #' @section Transmissivity profiles:
 #' `profile` sets how lateral subsurface flow falls as an HRU's saturated
