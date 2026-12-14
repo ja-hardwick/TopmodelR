@@ -226,3 +226,31 @@ test_that("plot_water_balance() shows interception when there is a canopy", {
   expect_true("Interception" %in% levels(p$data$part))
   expect_false("Interception" %in% levels(plot_water_balance(run_chain(), rain_c)$data$part))
 })
+
+test_that("rain as a matrix of identical columns matches rain as a vector", {
+  h <- mini_hill()
+  a <- do.call(run_dynamic, mini_args(h))
+  args <- mini_args(h)
+  args$rain <- matrix(h$rain, nrow = length(h$rain), ncol = 3)
+  b <- do.call(run_dynamic, args)
+  expect_equal(a$q, b$q)
+})
+
+test_that("different rain per HRU conserves water", {
+  h <- mini_hill()
+  args <- mini_args(h)
+  args$rain <- cbind(h$rain * 0.5, h$rain, h$rain * 1.5)      # wetter downslope
+  args$rain_river <- h$rain * 2
+  out <- do.call(run_dynamic, c(args, surface = "store", vsf = 200))
+  area <- h$unit_tab$area
+  total <- as.vector(args$rain %*% area) + args$rain_river * (1 - sum(area))
+  wb <- water_balance(out, rain = total)
+  expect_lt(abs(wb[["error"]]), 1e-12)
+})
+
+test_that("rain matrix needs one column per HRU", {
+  h <- mini_hill()
+  args <- mini_args(h)
+  args$rain <- matrix(h$rain, nrow = length(h$rain), ncol = 2)
+  expect_error(do.call(run_dynamic, args), "one column per HRU")
+})

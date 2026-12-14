@@ -38,11 +38,16 @@ run_dynamic(
   Cc0 = 0,
   Kc = 1,
   Eo = NULL,
-  evaporation = c("constant", "wetness")
+  evaporation = c("constant", "wetness"),
+  surface = c("hop", "instant", "store"),
+  vsf = NULL,
+  rain_river = NULL
 )
 }
 \arguments{
-\item{rain}{Rainfall, one value per time step (m per time step).}
+\item{rain}{Rain reaching the catchment (m per step): a vector (the same
+for every HRU) or a matrix with one row per step and one column per HRU,
+in \code{unit_tab} order (for example \code{snow_model()$liquid_hru}).}
 
 \item{ETp}{Potential evapotranspiration, one value per time step
 (m per time step).}
@@ -135,6 +140,10 @@ or a matrix with one row per step and one column per HRU. If \code{NULL},
 
 \item{evaporation}{Canopy evaporation equation: \code{"constant"} (eq. 13 of
 Eliades et al.) or \code{"wetness"} (eq. 10).}
+
+\item{rain_river}{Rain on the river cells (m per step), one value per step.
+Default: \code{rain} (vector), or the area-weighted mean of the HRUs' rain
+(matrix). With snow, use \code{snow_model()$liquid_river}.}
 }
 \value{
 A data frame with one row per time step, all area-weighted
