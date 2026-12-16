@@ -95,3 +95,14 @@ test_that("run_dynamic conserves water when river cells are separate", {
   # Rain on the river reaches the outlet in the same step
   expect_true(all(out$qof >= rain * (1 - hil) - 1e-15))
 })
+
+test_that("raw strict bands remove no flow between HRUs", {
+  u  <- build_hrus(dem_test, band_method = "strict", n_band = NULL)
+  W0 <- flow_shares(dem_test, u$unit, u$river)
+  expect_equal(unname(W0$W_units), unname(u$W_units))    # enforce_order changed nothing
+  expect_equal(unname(W0$W_river), unname(u$W_river))
+})
+
+test_that("n_band = NULL needs strict bands", {
+  expect_error(build_hrus(dem_test, n_band = NULL), "strict")
+})

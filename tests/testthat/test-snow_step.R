@@ -33,3 +33,17 @@ test_that("TTI = 0 gives a sharp threshold", {
   r <- snow_step(swe = 0, P = 0.001, temp = c(-0.1, 0.1), TTI = 0)
   expect_equal(r$snowfall, c(0.001, 0))
 })
+
+test_that("scf scales snowfall but not rain", {
+  a <- snow_step(swe = 0, P = 0.002, temp = -5, scf = 1.3)
+  expect_equal(a$snowfall, 0.0026)
+  b <- snow_step(swe = 0, P = 0.002, temp = 5, scf = 1.3)
+  expect_equal(b$rain, 0.002)
+})
+
+test_that("water is conserved with scf (counting corrected snowfall as input)", {
+  set.seed(1)
+  swe <- runif(10, 0, 0.05); P <- runif(10, 0, 0.005); temp <- runif(10, -5, 8)
+  r <- snow_step(swe, P, temp, scf = 1.4)
+  expect_equal(swe + r$rain + r$snowfall, r$swe + r$liquid)
+})

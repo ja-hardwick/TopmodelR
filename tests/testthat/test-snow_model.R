@@ -28,3 +28,12 @@ test_that("higher bands are colder", {
   sm <- snow_model(rep(0.001, 24), rep(0.5, 24), sb, z_ref = 245)   # just above freezing at the bottom
   expect_lt(sum(sm$swe_band[24, 1]), sum(sm$swe_band[24, 4]))      # more snow at the top
 })
+
+test_that("scf enlarges the snowpack and precip counts it", {
+  s  <- make_slope()
+  sb <- snow_bands(s$dem, s$unit, s$river)
+  P  <- c(rep(0.001, 72), rep(0, 168))
+  sm <- snow_model(P, c(rep(-3, 120), rep(5, 120)), sb, z_ref = 300, scf = 1.3)
+  expect_equal(max(sm$swe), 0.072 * 1.3)
+  expect_equal(sum(sm$precip), 0.072 * 1.3)
+})

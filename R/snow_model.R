@@ -25,9 +25,22 @@
 #'   * `liquid_band`, `swe_band`: liquid water and snowpack for each band.
 #'   * `swe`, `melt`, `snowfall`: catchment means (m, and m per step).
 #'   * `swe0`: catchment-mean snowpack at the start (m).
+#'   * `precip`: catchment-mean precipitation after the snowfall correction
+#'     (m per step); use it for water balances when `scf` isn't 1.
+#' @details The snow is a degree-day (temperature-index) model in the style
+#'   of HBV: a rain-snow threshold with a linear transition, a snowfall
+#'   correction for gauge undercatch, and elevation zones with a temperature
+#'   lapse rate (see [snow_step()] for references). Not included: energy
+#'   balance, liquid water held in the pack, refreezing, sublimation, wind
+#'   redistribution, patchy snow within a band, frozen ground, and any
+#'   increase of precipitation with height.
+#'
+#'   `swe0` defaults to no snow, which suits runs starting in autumn. For runs
+#'   starting in winter, give a starting snowpack or allow a warm-up.
 #' @export
 snow_model <- function(P, temp, bands, z_ref, lapse = -0.0065,
-                       Tt = 0, TTI = 2, Tm = 0, DDF = 0.003, swe0 = 0, dt = 1) {
+                       Tt = 0, TTI = 2, Tm = 0, DDF = 0.003, scf = 1,
+                       swe0 = 0, dt = 1) {
   n_steps <- length(P)
   if (length(temp) != n_steps) stop("`P` and `temp` need one value per time step")
   if (anyNA(P) || anyNA(temp)) stop("`P` and `temp` can't contain NA")
@@ -39,14 +52,17 @@ snow_model <- function(P, temp, bands, z_ref, lapse = -0.0065,
   swe_b  <- matrix(0, n_steps, nb)
   melt   <- matrix(0, n_steps, nb)
   snowf  <- matrix(0, n_steps, nb)
+  rainb  <- matrix(0, n_steps, nb)
+
   for (t in seq_len(n_steps)) {
     s <- snow_step(swe, P[t], temp[t] + T_off, Tt = Tt, TTI = TTI, Tm = Tm,
-                   DDF = DDF, dt = dt)
+                   DDF = DDF, scf = scf, dt = dt)
     swe         <- s$swe
     liquid[t, ] <- s$liquid
     swe_b[t, ]  <- swe
     melt[t, ]   <- s$melt
     snowf[t, ]  <- s$snowfall
+    rainb[t, ]  <- s$rain
   }
 
   list(liquid_hru   = liquid %*% t(bands$F),             # time x HRU
@@ -55,6 +71,7 @@ snow_model <- function(P, temp, bands, z_ref, lapse = -0.0065,
        swe_band     = swe_b,
        swe          = as.vector(swe_b %*% bands$area),   # catchment-mean snowpack
        melt         = as.vector(melt %*% bands$area),
-       snowfall     = as.vector(snowf %*% bands$area),
+       snowfall     = as.vector(snowf %*% bands$area),   # after the correction
+       precip       = as.vector((rainb + snowf) %*% bands$area),   # rain + corrected snow
        swe0         = sum(rep(swe0, length.out = nb) * bands$area))
 }

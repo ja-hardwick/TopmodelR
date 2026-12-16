@@ -14,6 +14,7 @@ snow_model(
   TTI = 2,
   Tm = 0,
   DDF = 0.003,
+  scf = 1,
   swe0 = 0,
   dt = 1
 )
@@ -47,6 +48,8 @@ liquid water reaching the ground (m per step). Pass this as \code{rain} to
 \item \code{liquid_band}, \code{swe_band}: liquid water and snowpack for each band.
 \item \code{swe}, \code{melt}, \code{snowfall}: catchment means (m, and m per step).
 \item \code{swe0}: catchment-mean snowpack at the start (m).
+\item \code{precip}: catchment-mean precipitation after the snowfall correction
+(m per step); use it for water balances when \code{scf} isn't 1.
 }
 }
 \description{

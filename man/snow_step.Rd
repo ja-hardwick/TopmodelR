@@ -4,7 +4,7 @@
 \alias{snow_step}
 \title{Snow for one time step: degree-day snowpack}
 \usage{
-snow_step(swe, P, temp, Tt = 0, TTI = 2, Tm = 0, DDF = 0.003, dt = 1)
+snow_step(swe, P, temp, Tt = 0, TTI = 2, Tm = 0, DDF = 0.003, scf = 1, dt = 1)
 }
 \arguments{
 \item{swe}{Snowpack at the start of the step, as water equivalent (m).}
@@ -23,6 +23,11 @@ threshold at \code{Tt}.}
 
 \item{DDF}{Degree-day factor (m per deg C per day). 0.003 is 3 mm/deg C/day;
 typical values are 0.002-0.006.}
+
+\item{scf}{Snowfall correction factor: snowfall is multiplied by \code{scf} to
+make up for rain gauges catching snow poorly (typically 1-1.5, more on
+windy uplands). \code{1} means no correction. This adds water, so the water
+balance should use the corrected precipitation (\code{rain + snowfall}).}
 
 \item{dt}{Time step (hours).}
 }
