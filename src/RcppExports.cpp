@@ -37,9 +37,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// surface_cpp
+List surface_cpp(NumericVector Sl, NumericVector St, NumericVector I, IntegerVector ord, NumericMatrix W, NumericVector W_river, NumericVector area, NumericVector L, NumericVector vsf, double dt);
+RcppExport SEXP _topmodelR_surface_cpp(SEXP SlSEXP, SEXP StSEXP, SEXP ISEXP, SEXP ordSEXP, SEXP WSEXP, SEXP W_riverSEXP, SEXP areaSEXP, SEXP LSEXP, SEXP vsfSEXP, SEXP dtSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type Sl(SlSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type St(StSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type I(ISEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type ord(ordSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type W(WSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type W_river(W_riverSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type area(areaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type L(LSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type vsf(vsfSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    rcpp_result_gen = Rcpp::wrap(surface_cpp(Sl, St, I, ord, W, W_river, area, L, vsf, dt));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_topmodelR_lateral_cpp", (DL_FUNC) &_topmodelR_lateral_cpp, 17},
+    {"_topmodelR_surface_cpp", (DL_FUNC) &_topmodelR_surface_cpp, 10},
     {NULL, NULL, 0}
 };
 

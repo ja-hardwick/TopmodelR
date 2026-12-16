@@ -38,11 +38,16 @@ run_dynamic(
   Cc0 = 0,
   Kc = 1,
   Eo = NULL,
-  evaporation = c("constant", "wetness")
+  evaporation = c("constant", "wetness"),
+  surface = c("hop", "instant", "store"),
+  vsf = NULL,
+  rain_river = NULL
 )
 }
 \arguments{
-\item{rain}{Rainfall, one value per time step (m per time step).}
+\item{rain}{Rain reaching the catchment (m per step): a vector (the same
+for every HRU) or a matrix with one row per step and one column per HRU,
+in \code{unit_tab} order (for example \code{snow_model()$liquid_hru}).}
 
 \item{ETp}{Potential evapotranspiration, one value per time step
 (m per time step).}
@@ -135,6 +140,20 @@ or a matrix with one row per step and one column per HRU. If \code{NULL},
 
 \item{evaporation}{Canopy evaporation equation: \code{"constant"} (eq. 13 of
 Eliades et al.) or \code{"wetness"} (eq. 10).}
+
+\item{surface}{How surface water moves between HRUs: \code{"hop"} (one HRU
+downslope per time step, the original scheme; its speed depends on HRU
+size), \code{"instant"} (straight to the river in the same step; for
+diagnosis), or \code{"store"} (surface stores emptying at speed \code{vsf}, so
+travel times don't depend on HRU size).}
+
+\item{vsf}{Surface flow speed (m per hour) for \code{surface = "store"}; one
+value or one per HRU. Typical overland flow is 0.01-0.5 m/s
+(36-1800 m/h). \code{Inf} behaves like \code{"instant"}.}
+
+\item{rain_river}{Rain on the river cells (m per step), one value per step.
+Default: \code{rain} (vector), or the area-weighted mean of the HRUs' rain
+(matrix). With snow, use \code{snow_model()$liquid_river}.}
 }
 \value{
 A data frame with one row per time step, all area-weighted

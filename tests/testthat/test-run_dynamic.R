@@ -226,3 +226,62 @@ test_that("plot_water_balance() shows interception when there is a canopy", {
   expect_true("Interception" %in% levels(p$data$part))
   expect_false("Interception" %in% levels(plot_water_balance(run_chain(), rain_c)$data$part))
 })
+
+test_that("surface = 'store' conserves water", {
+  h   <- mini_hill()
+  out <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 200))
+  wb  <- water_balance(out, rain = h$rain)
+  expect_lt(abs(wb[["error"]]), 1e-12)
+})
+
+
+test_that("surface = 'store' with vsf = Inf matches 'instant'", {
+  h <- mini_hill()
+  a <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = Inf))
+  b <- do.call(run_dynamic, c(mini_args(h), surface = "instant"))
+  expect_equal(a$q, b$q)
+})
+
+test_that("a slower surface speed delays the flow but keeps the volume", {
+  h    <- mini_hill()
+  fast <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 2000))
+  slow <- do.call(run_dynamic, c(mini_args(h), surface = "store", vsf = 20))
+  expect_gt(which.max(slow$q), which.max(fast$q) - 1)          # peak no earlier
+  expect_lt(max(slow$q), max(fast$q))                          # and lower
+  expect_equal(sum(slow$q) + water_balance(slow, rain = h$rain)[["storage"]],
+               sum(fast$q) + water_balance(fast, rain = h$rain)[["storage"]],
+               tolerance = 0.01)
+})
+
+test_that("surface = 'store' needs vsf", {
+  h <- mini_hill()
+  expect_error(do.call(run_dynamic, c(mini_args(h), surface = "store")), "vsf")
+})
+
+test_that("rain as a matrix of identical columns matches rain as a vector", {
+  h <- mini_hill()
+  a <- do.call(run_dynamic, mini_args(h))
+  args <- mini_args(h)
+  args$rain <- matrix(h$rain, nrow = length(h$rain), ncol = 3)
+  b <- do.call(run_dynamic, args)
+  expect_equal(a$q, b$q)
+})
+
+test_that("different rain per HRU conserves water", {
+  h <- mini_hill()
+  args <- mini_args(h)
+  args$rain <- cbind(h$rain * 0.5, h$rain, h$rain * 1.5)      # wetter downslope
+  args$rain_river <- h$rain * 2
+  out <- do.call(run_dynamic, c(args, surface = "store", vsf = 200))
+  area <- h$unit_tab$area
+  total <- as.vector(args$rain %*% area) + args$rain_river * (1 - sum(area))
+  wb <- water_balance(out, rain = total)
+  expect_lt(abs(wb[["error"]]), 1e-12)
+})
+
+test_that("rain matrix needs one column per HRU", {
+  h <- mini_hill()
+  args <- mini_args(h)
+  args$rain <- matrix(h$rain, nrow = length(h$rain), ncol = 2)
+  expect_error(do.call(run_dynamic, args), "one column per HRU")
+})
